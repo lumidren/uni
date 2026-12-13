@@ -70,11 +70,20 @@ class Peers:
     def fixture(name: str):
         return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
+    def _fixture_assets(self) -> list[dict]:
+        """Fixture profiles carry the default lab addresses; point them at the lab this instance really runs."""
+        defaults = {"http://127.0.0.1:8431": "shop", "http://127.0.0.1:8432": "chatbot", "http://127.0.0.1:8433": "mobile"}
+        assets = self.fixture("asset_profiles.json")
+        for asset in assets:
+            if asset.get("ip_or_url") in defaults:
+                asset["ip_or_url"] = self.settings.lab_url(defaults[asset["ip_or_url"]])
+        return assets
+
     # ------------------------------------------------------ API-01 (read)
     def asset_profiles(self) -> dict:
         """Returns {"assets": [...], "source": live|cache|fixture, "stale": bool}."""
         if self.standalone:
-            return {"assets": self.fixture("asset_profiles.json"), "source": "fixture", "stale": False}
+            return {"assets": self._fixture_assets(), "source": "fixture", "stale": False}
         cache_key = f"asset_cache_{self.me}"
         try:
             status, data = self.call("grc", "GET", "/api/v1/assets/profile")
@@ -87,7 +96,7 @@ class Peers:
             if cached:
                 return {"assets": cached["assets"], "source": "cache", "stale": True,
                         "cached_utc": cached["cached_utc"], "reason": str(exc)}
-            return {"assets": self.fixture("asset_profiles.json"), "source": "fixture", "stale": True,
+            return {"assets": self._fixture_assets(), "source": "fixture", "stale": True,
                     "reason": str(exc)}
 
     # ------------------------------------------------- API-03 / API-04 (write)

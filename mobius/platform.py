@@ -7,6 +7,9 @@
     red    only the Red engine                                (one container)
     blue   only the Blue engine                               (one container)
     lab    only the vulnerable targets and device simulators  (one container)
+
+In standalone mode a single subsystem must be gradable on its own, so a lone Red or Blue starts the lab
+it works against, and a lone GRC replays recorded peer data from mobius/fixtures.
 """
 from __future__ import annotations
 
@@ -50,7 +53,8 @@ def build_app(settings: Settings | None = None, *, serve: bool = True, lab: bool
     if serve and s.service != "lab":
         app.servers.append(start_server(app, router, s.bind, s.port))
     want_lab = s.start_lab if lab is None else lab
-    if want_lab and (s.service in ("all", "lab")):
+    alone = s.mode == "standalone" and s.service in ("red", "blue")    # a lone Red or Blue brings its own lab (A-04)
+    if want_lab and (s.service in ("all", "lab") or alone):
         from .lab.runtime import LabRuntime
         app.lab = LabRuntime(s)
         app.lab.start()
@@ -60,4 +64,20 @@ def build_app(settings: Settings | None = None, *, serve: bool = True, lab: bool
         app.blue.start_syslog()
     if app.red and serve:
         app.red.ensure_oob()
+    if app.grc and serve and s.mode == "standalone" and s.service == "grc":
+        _replay_peer_fixtures(app)
     return app
+
+
+def _replay_peer_fixtures(app: App) -> None:
+    """Standalone GRC (A-04): recorded Red findings and Blue incidents arrive through the real API-03 and API-04,
+    so the risk register, the drift view and the after-action review can be graded without the other two subsystems."""
+    if app.store.list("finding"):
+        return
+    try:
+        for finding in app.peers["red"].fixture("findings.json"):
+            app.peers["red"].call("grc", "POST", "/api/v1/findings", finding)
+        for incident in app.peers["blue"].fixture("incidents.json"):
+            app.peers["blue"].call("grc", "POST", "/api/v1/incidents", incident)
+    except Exception as exc:                      # fixtures are a convenience; a problem here must not stop the service
+        print(f"standalone fixtures were not replayed: {exc}")

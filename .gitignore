@@ -40,3 +40,6 @@ embeddings_cache/
 
 # Mobius runtime state (database, uploads, exports, keys)
 data/runtime/
+
+# video build output (narration, frames, mp4)
+tools/video/out/

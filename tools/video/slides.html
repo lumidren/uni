@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobius video slide</title>
+<style>
+@font-face { font-family: "Inter"; src: url("/mobius/web/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("/mobius/web/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+:root { --bg: #0a0c11; --surface: #14171f; --surface-2: #191d26; --ink: #e9ebf0; --ink-2: #9ba3b4; --ink-3: #5f6776;
+  --border: rgba(255,255,255,0.08); --border-2: rgba(255,255,255,0.13); --accent: #6e7cff; --accent-ink: #b9c0ff;
+  --red: #ff6470; --blue: #5fa0ff; --grc: #35c9a7; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body { background: radial-gradient(1300px 700px at 0% 0%, rgba(110,124,255,0.10), transparent 60%), var(--bg); color: var(--ink);
+  font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.slide { position: absolute; inset: 0; padding: 78px 120px 0; }
+.brand { position: absolute; top: 46px; right: 120px; display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 19px; font-weight: 550; }
+.brand i { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.brand svg { width: 19px; height: 19px; }
+.kicker { display: inline-flex; align-items: center; gap: 12px; color: var(--accent-ink); font-size: 22px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.kicker::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--accent); }
+h1 { font-size: 60px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.08; margin-top: 18px; max-width: 1500px; }
+.note { position: absolute; left: 120px; right: 120px; bottom: 170px; color: var(--ink-2); font-size: 24px; }
+
+/* title and section */
+.center { display: flex; flex-direction: column; justify-content: center; height: 930px; padding-bottom: 40px; }
+.center .big { font-size: 150px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; margin-top: 24px; }
+.center .sub { font-size: 40px; color: var(--ink-2); margin-top: 30px; font-weight: 450; letter-spacing: -0.01em; max-width: 1500px; }
+.section .big { font-size: 190px; }
+.section .bar { width: 120px; height: 10px; border-radius: 5px; margin-top: 34px; }
+
+/* bullets */
+ul.items { list-style: none; padding: 0; margin-top: 60px; display: flex; flex-direction: column; gap: 22px; max-width: 1560px; }
+ul.items li { display: flex; gap: 26px; align-items: baseline; font-size: 37px; line-height: 1.32; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 30px; }
+ul.items li b { font-family: "JetBrains Mono", monospace; font-size: 24px; color: var(--accent-ink); font-weight: 600; flex: none; width: 40px; }
+
+/* table */
+table { margin-top: 56px; border-collapse: separate; border-spacing: 0; width: 1680px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+th { text-align: left; font-size: 20px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 20px 30px; border-bottom: 1px solid var(--border); }
+td { font-size: 31px; padding: 21px 30px; border-bottom: 1px solid var(--border); color: var(--ink); line-height: 1.3; }
+tr:last-child td { border-bottom: none; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td.mono, td:first-child.mono { font-family: "JetBrains Mono", monospace; font-size: 27px; color: var(--accent-ink); }
+
+/* steps (numbered flow) */
+.flow { margin-top: 80px; display: grid; gap: 18px; }
+.flow .st { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px 24px; display: flex; flex-direction: column; gap: 18px; min-height: 200px; }
+.flow .st b { font-family: "JetBrains Mono", monospace; font-size: 22px; color: var(--accent-ink); }
+.flow .st span { font-size: 31px; line-height: 1.25; font-weight: 550; }
+
+/* image */
+.frame { position: absolute; left: 50%; top: 210px; transform: translateX(-50%); border-radius: 16px; overflow: hidden; border: 1px solid var(--border-2);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,0.85); background: var(--surface); }
+.frame img { display: block; }
+.img h1 { font-size: 46px; margin-top: 12px; }
+
+/* loop */
+.loop { margin-top: 90px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.loop .st { padding-right: 34px; }
+.loop .cap { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.loop .dot { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c); color: var(--c); font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 700; flex: none; }
+.loop .line { flex: 1; height: 3px; background: var(--border-2); border-radius: 2px; }
+.loop .st:last-child .line { display: none; }
+.loop .team { color: var(--c); font-size: 24px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+.loop .ttl { font-size: 42px; font-weight: 650; letter-spacing: -0.02em; margin-top: 10px; line-height: 1.15; }
+.loop .txt { font-size: 27px; color: var(--ink-2); margin-top: 16px; line-height: 1.4; }
+.loop .api { font-family: "JetBrains Mono", monospace; font-size: 21px; color: var(--ink-3); margin-top: 18px; }
+.back { margin-top: 58px; padding-top: 28px; border-top: 2px dashed var(--border-2); color: var(--ink-2); font-size: 28px; max-width: 1680px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#0a0c11" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 16C4.3 16 3 14.2 3 12s1.3-4 3.5-4c4.2 0 6.8 8 11 8 2.2 0 3.5-1.8 3.5-4s-1.3-4-3.5-4c-4.2 0-6.8 8-11 8z"/></svg>';
+const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const n = Number(new URLSearchParams(location.search).get("n") || 0);
+const script = await (await fetch("/tools/video/script.json")).json();
+const s = script.scenes[n].slide;
+const brand = `<div class="brand"><i>${LOGO}</i>Mobius</div>`;
+const head = `${brand}<div class="kicker">${esc(s.kicker || "")}</div><h1>${esc(s.title || "")}</h1>`;
+let html = "";
+if (s.type === "title") {
+  html = `<div class="slide"><div class="center"><div class="kicker">${esc(s.kicker)}</div><div class="big">${esc(s.title)}</div><div class="sub">${esc(s.sub)}</div></div></div>`;
+} else if (s.type === "section") {
+  const c = { Red: "var(--red)", Blue: "var(--blue)", GRC: "var(--grc)" }[s.title] || "var(--accent)";
+  html = `<div class="slide section">${brand}<div class="center"><div class="kicker">${esc(s.kicker)}</div><div class="big" style="color:${c}">${esc(s.title)}</div><div class="bar" style="background:${c}"></div><div class="sub">${esc(s.sub)}</div></div></div>`;
+} else if (s.type === "bullets") {
+  html = `<div class="slide">${head}<ul class="items">${s.items.map((t, i) => `<li><b>${String(i + 1).padStart(2, "0")}</b><span>${esc(t)}</span></li>`).join("")}</ul></div>`;
+} else if (s.type === "table") {
+  const mono = (i) => (i === 0 && /^(API|CNC|[0-9])/.test(s.rows[0][0]) ? "mono" : "");
+  html = `<div class="slide">${head}<table><tr>${s.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${s.rows.map((r) => `<tr>${r.map((c, i) => `<td class="${mono(i)}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table>${s.note ? `<div class="note">${esc(s.note)}</div>` : ""}</div>`;
+} else if (s.type === "steps") {
+  const cols = s.items.length;
+  html = `<div class="slide">${head}<div class="flow" style="grid-template-columns:repeat(${cols},1fr)">${s.items.map((t, i) => `<div class="st"><b>${String(i + 1).padStart(2, "0")}</b><span>${esc(t)}</span></div>`).join("")}</div></div>`;
+} else if (s.type === "image") {
+  const src = s.img.startsWith("v-") ? `/tools/video/out/shots/${s.img}` : `/docs/img/${s.img}`;
+  html = `<div class="slide img">${head}<div class="frame" id="frame"><img id="pic" src="${src}"></div></div>`;
+} else if (s.type === "loop") {
+  const steps = [["GRC", "var(--grc)", "Publishes what matters", "Asset criticality, recovery targets, applicable standards", "API-01"],
+    ["Red", "var(--red)", "Proves what is exploitable", "Tests the lab and reports only verified findings", "API-02 · API-03"],
+    ["Blue", "var(--blue)", "Detects and contains", "Explains every alert, responds behind guardrails", "API-04"],
+    ["GRC", "var(--grc)", "Recalculates risk", "Inherent risk up on proof, residual down on response", "review + sign-off"]];
+  html = `<div class="slide">${brand}<div class="kicker">The idea</div><h1>Four steps, one closed loop</h1><div class="loop">${steps.map((x, i) =>
+    `<div class="st" style="--c:${x[1]}"><div class="cap"><div class="dot">${i + 1}</div><div class="line"></div></div><div class="team">${x[0]}</div><div class="ttl">${x[2]}</div><div class="txt">${x[3]}</div><div class="api">${x[4]}</div></div>`).join("")}</div>
+    <div class="back">The recalculated risk decides what the next exercise targets, so the loop closes on itself.</div></div>`;
+}
+document.getElementById("root").innerHTML = html;
+const pic = document.getElementById("pic");
+if (pic) {
+  await new Promise((r) => (pic.complete ? r() : (pic.onload = r)));
+  // fit the picture inside the frame area: 1680 x 720 at most, keeping its proportions
+  const k = Math.min(1680 / pic.naturalWidth, 720 / pic.naturalHeight, 1);
+  pic.width = Math.round(pic.naturalWidth * k); pic.height = Math.round(pic.naturalHeight * k);
+}
+await document.fonts.ready;
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

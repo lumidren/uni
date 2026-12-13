@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobius video render</title>
+<style>
+@font-face { font-family: "Inter"; src: url("/mobius/web/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+body { margin: 0; background: #111; color: #ccc; font: 14px "Inter", sans-serif; }
+#status { padding: 10px 14px; }
+canvas { width: 480px; height: 270px; display: block; margin: 0 14px; border: 1px solid #333; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="tv" color-interpolation-filters="sRGB"><feComponentTransfer>
+<feFuncR type="linear" slope="0.858824" intercept="0.062745"/><feFuncG type="linear" slope="0.858824" intercept="0.062745"/><feFuncB type="linear" slope="0.858824" intercept="0.062745"/>
+</feComponentTransfer></filter></svg>
+<div id="status">ready</div>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+// Builds the video from out/slides/NN.png, out/voice/SS-LL.wav and script.json.
+// Every frame is drawn and encoded at exactly 30 fps (H.264), narration is mixed to one mono track (AAC).
+import { mux } from "./mp4mux.js";
+const W = 1920, H = 1080, FPS = 30, SR = 48000;
+const LEAD = 0.6, GAP = 0.32, TAIL = 0.75, FADE = 0.55, END_HOLD = 2.0;
+const status = (t) => { document.getElementById("status").textContent = t; window.progress = t; };
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+
+async function loadImage(src) { const im = new Image(); im.src = src; await im.decode(); return im; }
+
+async function plan(maxScenes = 1e9) {
+  const script = await (await fetch("script.json")).json();
+  script.scenes = script.scenes.slice(0, maxScenes);
+  const ac = new OfflineAudioContext(1, SR, SR);
+  const scenes = [];
+  let t = 0;
+  for (const [si, sc] of script.scenes.entries()) {
+    const ss = String(si).padStart(2, "0");
+    const img = await loadImage(`out/slides/${ss}.png`);
+    const start = t;
+    t += LEAD;
+    const lines = [];
+    for (const [li, text] of sc.lines.entries()) {
+      const key = `${ss}-${String(li).padStart(2, "0")}`;
+      const ab = await (await fetch(`out/voice/${key}.wav`)).arrayBuffer();
+      const buf = await ac.decodeAudioData(ab);
+      // mono, trimmed to the audible part, peak-normalised so every line has the same loudness
+      const ch = [...Array(buf.numberOfChannels)].map((_, i) => buf.getChannelData(i));
+      const mono = new Float32Array(buf.length);
+      for (let i = 0; i < buf.length; i++) { let s = 0; for (const c of ch) s += c[i]; mono[i] = s / ch.length; }
+      let a = 0, z = mono.length - 1;
+      while (a < mono.length && Math.abs(mono[a]) < 0.01) a++;
+      while (z > a && Math.abs(mono[z]) < 0.01) z--;
+      a = Math.max(0, a - Math.round(0.03 * SR)); z = Math.min(mono.length - 1, z + Math.round(0.08 * SR));
+      const clip = mono.slice(a, z + 1);
+      let peak = 0; for (const v of clip) peak = Math.max(peak, Math.abs(v));
+      const gain = peak > 0 ? 0.71 / peak : 1;
+      for (let i = 0; i < clip.length; i++) clip[i] *= gain;
+      lines.push({ text, start: t, end: t + clip.length / SR, clip });
+      t += clip.length / SR + GAP;
+    }
+    t += TAIL - GAP;
+    scenes.push({ img, start, end: t, lines });
+    status(`planned scene ${si + 1} / ${script.scenes.length}`);
+  }
+  return { scenes, total: t + END_HOLD };
+}
+
+// subtitles: wrap into at most two lines of 1480 px
+function wrap(text) {
+  ctx.font = "500 34px Inter";
+  const words = text.split(" "), rows = [];
+  let row = "";
+  for (const w of words) { const next = row ? row + " " + w : w; if (ctx.measureText(next).width > 1480 && row) { rows.push(row); row = w; } else row = next; }
+  if (row) rows.push(row);
+  if (rows.length <= 2) return rows;
+  // too long for two rows: split the sentence in two halves by words
+  const half = Math.ceil(words.length / 2);
+  return [words.slice(0, half).join(" "), words.slice(half).join(" ")];
+}
+
+function drawFrame(P, t) {
+  const i = Math.max(0, P.scenes.findIndex((s) => t < s.end));
+  const sc = P.scenes[i === -1 ? P.scenes.length - 1 : i];
+  ctx.globalAlpha = 1;
+  ctx.drawImage(sc.img, 0, 0);
+  // crossfade from the previous slide at the start of each scene
+  const prev = P.scenes[P.scenes.indexOf(sc) - 1];
+  if (prev && t - sc.start < FADE) {
+    ctx.globalAlpha = 1 - (t - sc.start) / FADE;
+    ctx.drawImage(prev.img, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+  // subtitle of the line being spoken (fade 0.12 s in and out)
+  const ln = sc.lines.find((l) => t >= l.start - 0.05 && t <= l.end + 0.15);
+  if (ln) {
+    const a = Math.min(1, (t - (ln.start - 0.05)) / 0.12, (ln.end + 0.15 - t) / 0.12);
+    const rows = ln.rows || (ln.rows = wrap(ln.text));
+    ctx.font = "500 34px Inter";
+    const lh = 48, h = rows.length * lh + 26, w = Math.max(...rows.map((r) => ctx.measureText(r).width)) + 56;
+    const x = (W - w) / 2, y = 1052 - h;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = "rgba(8, 10, 14, 0.86)";
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+    ctx.fillStyle = "#eef0f5"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    rows.forEach((r, k) => ctx.fillText(r, W / 2, y + 13 + lh / 2 + k * lh));
+    ctx.globalAlpha = 1; ctx.textAlign = "start";
+  }
+}
+
+window.preview = async (seconds, maxScenes = 1e9) => {
+  try { const P = await plan(maxScenes); drawFrame(P, seconds); return { total: P.total, scenes: P.scenes.map((x) => [+x.start.toFixed(2), +x.end.toFixed(2), x.lines.length]) }; }
+  catch (e) { return { error: String(e && (e.stack || e.message || e)) }; }
+};
+
+window.render = async (name = "mobius-explained.mp4", maxScenes = 1e9) => {
+  await document.fonts.load("500 34px Inter");
+  const P = maxScenes < 1e9 ? await plan(maxScenes) : (window.P || (window.P = await plan()));
+  const N = Math.ceil(P.total * FPS);
+  // ---- audio: one mono track, encoded in 0.1 s pieces
+  status("encoding audio");
+  const aSamples = []; let asc = null;
+  const aenc = new AudioEncoder({ output: (c, meta) => { if (meta?.decoderConfig?.description) asc = new Uint8Array(meta.decoderConfig.description); const d = new Uint8Array(c.byteLength); c.copyTo(d); aSamples.push({ data: d }); }, error: (e) => { throw e; } });
+  aenc.configure({ codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 1, bitrate: 128000 });
+  const lines = P.scenes.flatMap((s) => s.lines);
+  const total = Math.ceil(P.total * SR), step = 4800;
+  for (let i = 0; i < total; i += step) {
+    const n = Math.min(step, total - i), buf = new Float32Array(n);
+    for (const l of lines) {
+      const s0 = Math.round(l.start * SR), s1 = s0 + l.clip.length;
+      if (s1 <= i || s0 >= i + n) continue;
+      for (let k = Math.max(i, s0); k < Math.min(i + n, s1); k++) buf[k - i] += l.clip[k - s0];
+    }
+    aenc.encode(new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 1, timestamp: Math.round((i / SR) * 1e6), data: buf }));
+    if (aenc.encodeQueueSize > 50) await new Promise((r) => setTimeout(r, 0));
+  }
+  await aenc.flush(); aenc.close();
+  aSamples.forEach((s, i) => { s.dts = i * 1024; s.dur = 1024; s.key = true; });
+  // ---- video
+  const vSamples = []; let avcC = null;
+  const venc = new VideoEncoder({ output: (c, meta) => { if (meta?.decoderConfig?.description) avcC = new Uint8Array(meta.decoderConfig.description); const d = new Uint8Array(c.byteLength); c.copyTo(d); vSamples.push({ data: d, key: c.type === "key", pts: Math.round((c.timestamp * 30000) / 1e6) }); }, error: (e) => { throw e; } });
+  venc.configure({ codec: "avc1.640028", width: W, height: H, bitrate: 2_500_000, bitrateMode: "variable", framerate: FPS, latencyMode: "quality", avc: { format: "avc" } });
+  // encoders write full-range RGB to YUV without flagging it; pre-compress to TV range so players show the drawn colours
+  const enc = document.createElement("canvas"); enc.width = W; enc.height = H;
+  const ectx = enc.getContext("2d"); ectx.filter = "url(#tv)";
+  const t0 = performance.now();
+  for (let f = 0; f < N; f++) {
+    drawFrame(P, f / FPS);
+    ectx.clearRect(0, 0, W, H); ectx.drawImage(canvas, 0, 0);
+    const vf = new VideoFrame(enc, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+    venc.encode(vf, { keyFrame: f % 60 === 0 }); vf.close();
+    while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 1));
+    if (f % 90 === 0) { status(`encoding video ${Math.round(f / FPS)} / ${Math.round(P.total)} s`); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  await venc.flush(); venc.close();
+  vSamples.forEach((s, i) => { s.dts = i * 1000; s.dur = 1000; });
+  status("writing mp4");
+  const blob = mux({ width: W, height: H, timescale: 30000, avcC, samples: vSamples }, { sampleRate: SR, channels: 1, asc, bitrate: 128000, samples: aSamples });
+  await fetch(`/save/${name}`, { method: "POST", body: blob });
+  const result = { seconds: Math.round(P.total), frames: N, mb: +(blob.size / 1e6).toFixed(1), encodeSec: Math.round((performance.now() - t0) / 1000) };
+  status("saved " + name + " " + JSON.stringify(result));
+  return result;
+};
+status("loaded");
+</script>
+</body>
+</html>

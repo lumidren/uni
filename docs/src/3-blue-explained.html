@@ -1,0 +1,305 @@
+<!-- file: Mobius-3-Blue-Team-CNC411-Explained | title: Mobius Blue Team Explained | subtitle: The defensive subsystem in plain words: how it works, how to show it, and questions you may be asked | course: CNC 411 Blue Team -->
+
+<h1>1. What the Blue subsystem is</h1>
+<p>The Blue subsystem is the security operations centre (SOC) of the platform. It does four things, in this order.</p>
+<ol>
+<li><b>Collect.</b> It receives logs from many products: a FortiGate firewall, Cisco devices, Windows and Active Directory, Linux, and a web server.</li>
+<li><b>Detect.</b> It finds attacks in those logs with fixed rules and with a machine-learning model.</li>
+<li><b>Explain.</b> Every alert says why it fired, with numbers a person can check.</li>
+<li><b>Respond.</b> It stops the attack by talking to the devices, but only when it is safe. For important assets it asks a person first.</li>
+</ol>
+
+<h2>Words used in this document</h2>
+<table>
+<tr><th>Word</th><th>Meaning</th></tr>
+<tr><td>Log line</td><td>One line of text that a device writes when something happens.</td></tr>
+<tr><td>Normalise</td><td>Turn log lines from different vendors into one common shape.</td></tr>
+<tr><td>Event</td><td>One normalised log line.</td></tr>
+<tr><td>Entity</td><td>The host or address that is doing something. Blue watches behaviour per entity.</td></tr>
+<tr><td>Window</td><td>Everything one entity did in the last five minutes.</td></tr>
+<tr><td>Feature</td><td>One number that describes a window, for example "failed logons".</td></tr>
+<tr><td>Rule</td><td>A fixed condition written by a person, for example "8 or more accounts failed from one source".</td></tr>
+<tr><td>Model</td><td>A formula learned from examples that gives a score from 0 to 1.</td></tr>
+<tr><td>XAI</td><td>Explainable AI. Showing why the model gave its score.</td></tr>
+<tr><td>SOAR</td><td>Security orchestration, automation and response. The part that takes action.</td></tr>
+<tr><td>MTTD, MTTC, MTTR</td><td>Mean time to detect, to contain, and to recover.</td></tr>
+<tr><td>Virtual patch</td><td>A firewall rule that blocks an attack on a weakness until the code is fixed.</td></tr>
+<tr><td>Concept drift</td><td>The world changes and the model meets behaviour it was not trained on.</td></tr>
+</table>
+
+<h1>2. Step 1: collect and normalise</h1>
+<p>Each vendor writes logs in its own format. Blue has five parsers.</p>
+<table>
+<tr><th>Parser</th><th>Format it reads</th><th>Important facts it extracts</th></tr>
+<tr><td>FortiGate</td><td><code>key=value</code> traffic and UTM logs</td><td>Source, destination, port, action, attack name, WAF blocks</td></tr>
+<tr><td>Cisco</td><td>ASA and IOS syslog messages</td><td>Connections, denied packets, ARP inspection violations, switch port</td></tr>
+<tr><td>Windows</td><td>Security and Sysmon events as JSON</td><td>Logon failures (4625), Kerberos service tickets (4769) and their encryption type, network logons, process command lines, WMI persistence (Sysmon 19, 20, 21)</td></tr>
+<tr><td>Linux</td><td>auth log and auditd records</td><td>sudo to a root shell, cron and systemd changes, outbound connections from a shell</td></tr>
+<tr><td>Web server</td><td>nginx access log</td><td>Path, status code, client address, injection patterns in the request</td></tr>
+</table>
+<p>Every parser produces the same <b>canonical event</b>: time in UTC, vendor, category, action, source and destination, host, user, process, and a few details. The shape is checked against a schema. The field names follow the ECS and OCSF style used by real SIEM products.</p>
+<p>Logs arrive in two ways: over the API, and over real UDP syslog on port 5514. The tab <b>Telemetry</b> shows one raw line next to its normalised event, so you can show the before and after.</p>
+<p>Blue also asks GRC for the asset profiles (API-01). It uses them to know which host belongs to which asset and how critical it is.</p>
+
+<h1>3. Step 2: detect</h1>
+<p>Blue has three detection layers. They are independent, so one can catch what another misses.</p>
+
+<h2>3.1 Correlation rules</h2>
+<p>There are ten rules. Each is a small function with clear logic, mapped to a MITRE ATT&amp;CK technique.</p>
+<table>
+<tr><th>Rule</th><th>Attack</th><th>Logic</th></tr>
+<tr><td>R-KERB-001</td><td>Kerberoasting (T1558.003)</td><td>5 or more Kerberos service tickets with weak RC4 encryption for 4 or more different services from one source in 120 seconds</td></tr>
+<tr><td>R-SPRAY-001</td><td>Password spraying (T1110.003)</td><td>Logon failures for 8 or more different accounts from one source in 300 seconds, with at most 3 tries per account</td></tr>
+<tr><td>R-ARP-001</td><td>ARP spoofing (T1557.002)</td><td>2 or more ARP inspection violations in 120 seconds where the claimed address is a protected gateway</td></tr>
+<tr><td>R-DNS-001</td><td>DNS tunnelling (T1071.004)</td><td>25 or more queries under one parent domain in 120 seconds, with long and random-looking names</td></tr>
+<tr><td>R-LAT-001</td><td>Lateral movement (T1021.002)</td><td>Network logons to 4 or more different hosts from one source in 120 seconds</td></tr>
+<tr><td>R-LNX-001</td><td>Linux privilege escalation then persistence (T1053.003)</td><td>A sequence: a root shell through sudo by a non-administrator, then a cron or systemd change on the same host within 300 seconds</td></tr>
+<tr><td>R-LNX-002</td><td>Outbound shell (T1059.004)</td><td>auditd shows a shell connecting out, and the firewall log shows the same connection. Two sources must agree.</td></tr>
+<tr><td>R-WMI-001</td><td>WMI persistence (T1546.003)</td><td>Sysmon events 19, 20 and 21 on one host in 120 seconds</td></tr>
+<tr><td>R-WEB-001</td><td>Web application attack (T1190)</td><td>5 or more requests with injection patterns, or 3 or more WAF blocks, from one source in 60 seconds</td></tr>
+<tr><td>R-SSRF-001</td><td>Server calls its own internal metadata (T1552.005)</td><td>The web server's own address requests an internal path on itself and gets HTTP 200</td></tr>
+</table>
+<p>Notice that some rules join more than one log source (R-LNX-002) and some look for an order of events (R-LNX-001). That is what "correlation" means.</p>
+
+<h2>3.2 The behaviour model</h2>
+<p>Rules only catch what someone wrote a rule for. The model looks at behaviour in general.</p>
+<ul>
+<li>For each entity, Blue takes the events of the last 300 seconds and computes <b>22 features</b>: failed logons, different usernames that failed, Kerberos ticket requests, share of RC4 tickets, DNS query count, randomness of DNS names, hosts reached over the network, suspicious process command lines, persistence changes, ARP violations, web requests with injection patterns, WAF blocks, and others.</li>
+<li>The model is a <b>logistic regression</b>. It multiplies each feature by a learned weight, adds them up, and squeezes the result into a score between 0 and 1.</li>
+<li>It is written from scratch in <code>mobius/blue/ml.py</code>. No machine-learning library is used.</li>
+<li>Training: 1,440 labelled windows (half attack, half normal) from the lab's log simulator, covering Windows, Linux, network and web. 70% (1,007) are used to train and 30% (433) are kept for testing. Training uses mini-batch gradient descent for 60 passes with a fixed random seed, so the result is the same every time.</li>
+</ul>
+
+<h2>3.3 The "I am not sure" check</h2>
+<p>A model can be confidently wrong on something new. Blue marks an alert as <b>uncertain</b> when any of these is true:</p>
+<ul>
+<li>the score is in the middle band, between 0.30 and 0.75;</li>
+<li>a feature is very far from anything seen in training (more than 6 standard deviations);</li>
+<li>the amount of activity is at least 1.5 times higher than the highest normal activity, while the score is still low.</li>
+</ul>
+<p>An uncertain alert is sent to a person and <b>no automatic action is taken</b>. This is the safe fallback for concept drift (stretch feature E02).</p>
+
+<h1>4. Step 3: explain every alert</h1>
+<p>An alert that only says "anomaly, 87%" is useless to an analyst. Every Mobius incident carries:</p>
+<ul>
+<li><b>Which rule matched</b> and its sentence, for example "8 service tickets with RC4 encryption for 8 different services within 120 seconds".</li>
+<li><b>Feature contributions.</b> For each feature: how much it pushed the score up or down.</li>
+<li><b>The evidence.</b> The exact events, each with its original raw log line.</li>
+<li><b>An analyst brief</b> in plain language: what the technique is, which asset is affected, who owns it, how critical it is, and what to do next.</li>
+<li><b>Retrieved ATT&amp;CK context.</b> The three most similar techniques from a small knowledge base, found by text similarity (TF-IDF).</li>
+</ul>
+<h2>How the contributions are calculated</h2>
+<p>For a linear model there is an exact formula. The contribution of a feature is</p>
+<pre>contribution = weight x (value - average value in training)</pre>
+<p>This is the SHAP value for a linear model. The contributions, plus a base value, add up exactly to the model's score before it is squeezed to 0 to 1. Nothing is estimated, and a test checks that the sum is right.</p>
+{{FIG:18-blue-xai|Figure 1. An incident explains itself. The red bar is the feature that pushed the score towards "attack".}}
+
+<h1>5. Step 4: respond safely</h1>
+<h2>5.1 Intents and drivers</h2>
+<p>The response logic speaks in vendor-neutral <b>intents</b>: block an address, isolate a host, disable a user, shut a switch port, deploy a virtual patch. A <b>driver</b> turns an intent into the commands of one vendor.</p>
+<table>
+<tr><th>Driver</th><th>How it talks</th><th>Example</th></tr>
+<tr><td>FortiGate</td><td>REST API</td><td>Create an address object and add it to the block group</td></tr>
+<tr><td>Cisco ASA / IOS</td><td>Command line</td><td><code>shun 203.0.113.66</code>; <code>interface Gi1/0/14</code>, <code>shutdown</code></td></tr>
+<tr><td>Linux host agent</td><td>Command</td><td><code>iptables -P INPUT DROP</code></td></tr>
+<tr><td>Windows host agent</td><td>PowerShell</td><td><code>Set-NetFirewallProfile ... Block</code></td></tr>
+<tr><td>Active Directory</td><td>PowerShell</td><td><code>Disable-ADAccount -Identity fin.analyst02</code></td></tr>
+</table>
+<p>To support a new vendor, you write one new driver. The detection and the decisions do not change. The devices in the lab are simulators that accept these calls and remember their state; the tab <b>SOAR and guardrails</b> shows the state and the command log.</p>
+
+<h2>5.2 The decision, in a fixed order</h2>
+<p>Before any action runs, Blue asks five questions in this order. The first one that applies decides.</p>
+<ol>
+<li><b>Is the target protected?</b> Infrastructure that everything depends on (the domain controller, DNS, the firewall and switches, the SIEM), gateway addresses, and service or break-glass accounts are on a protected list. If yes: <b>blocked by guardrail</b>. Nothing runs.</li>
+<li><b>Is the detector uncertain?</b> If yes: <b>escalate</b> to a person. Nothing runs.</li>
+<li><b>Too many automatic actions already?</b> If 6 have already run in the last 10 minutes: <b>needs approval</b>. This is the blast-radius limit.</li>
+<li><b>Is the asset Tier 1 or Tier 2?</b> If yes: <b>needs approval</b> from a SOC analyst.</li>
+<li><b>Is confidence below 0.85?</b> If yes: <b>needs approval</b>.</li>
+</ol>
+<p>Only if none applies does Blue act automatically. So automation is allowed only for a lower-tier asset, with high confidence, on a target that is not protected.</p>
+<p>When an analyst approves, the name, time and note are stored, and the action runs. When the analyst denies, nothing runs and that is stored too.</p>
+
+<h2>5.3 Why the guardrail matters: the self-inflicted outage</h2>
+<p>An attacker can send packets that pretend to come from the company's own gateway. A naive system would "block the attacker" and cut the whole network off. In the Simulator tab, the button <b>Attack that spoofs the gateway address</b> does exactly this. Blue detects the attack, sees that the address to block is protected, and refuses. The incident shows "blocked by guardrail" and the reason.</p>
+
+<h2>5.4 Virtual patching</h2>
+<p>When Red proves a weakness, fixing the code takes time. Blue can protect it in minutes:</p>
+<ol>
+<li>It reads Red's verified findings from GRC.</li>
+<li>For each finding it writes a WAF rule for the exact parameter.</li>
+<li>It <b>replays Red's own proof of concept</b>. Before the rule the answer is HTTP 200. After the rule it must be HTTP 403.</li>
+<li>It sends a <b>normal request</b> to the same page, which must still work (HTTP 200).</li>
+</ol>
+<p>A patch counts as validated only if both checks pass. Blue also says honestly when a patch is not possible: logic flaws and access-control flaws look like normal requests, so a network filter cannot stop them, and they need a code fix. In the measured run, 11 findings were validated as patched and 9 were reported as "not patchable".</p>
+{{FIG:11-blue-virtual-patch|Figure 2. Virtual patches with the result of replaying the proof of concept before and after.}}
+
+<h2>5.5 KPIs sent to GRC (API-04)</h2>
+<table>
+<tr><th>KPI</th><th>From</th><th>To</th></tr>
+<tr><td>MTTD, time to detect</td><td>First malicious event</td><td>Alert raised</td></tr>
+<tr><td>MTTC, time to contain</td><td>Alert raised</td><td>Containment action executed</td></tr>
+<tr><td>MTTR, time to recover</td><td>Alert raised</td><td>Incident resolved by the analyst</td></tr>
+</table>
+<p>Each time an incident changes, Blue sends an update to GRC with a sequence number. GRC uses it to lower residual risk and to write the after-action review.</p>
+
+<h1>6. The no-cheating rule</h1>
+<p>Red's requests carry the header <code>X-Exercise-Run-ID</code>. If the model could see it, detection would be trivial and meaningless. Mobius prevents this in three ways.</p>
+<ol>
+<li>The normaliser stores the tag under <code>labels</code>, separate from the behaviour fields.</li>
+<li>The feature code and the rules never receive the event itself. They receive <code>ml_view(event)</code>, a copy that contains only an explicit list of fields. <code>labels</code> and the raw line are not on the list.</li>
+<li>A test (<code>TestNoCheating</code>) generates the same traffic with and without tags and checks that the features are identical.</li>
+</ol>
+<p>The run ID is added to an incident only after detection, for scoring.</p>
+
+<h1 class="newpage">7. Measured results</h1>
+<p>Test set: 433 labelled windows that the model did not see in training (237 attack, 196 normal). Threshold 0.5.</p>
+<table>
+<tr><th></th><th>Model said attack</th><th>Model said normal</th></tr>
+<tr><th>Really an attack</th><td>228 (true positive)</td><td>9 (false negative)</td></tr>
+<tr><th>Really normal</th><td>1 (false positive)</td><td>195 (true negative)</td></tr>
+</table>
+<table>
+<tr><th>Metric</th><th>Formula</th><th>Value</th></tr>
+<tr><td>Precision</td><td>TP / (TP + FP)</td><td>0.996</td></tr>
+<tr><td>Recall</td><td>TP / (TP + FN)</td><td>0.962</td></tr>
+<tr><td>F1</td><td>2 x P x R / (P + R)</td><td>0.979</td></tr>
+<tr><td>Accuracy</td><td>(TP + TN) / all</td><td>0.977</td></tr>
+<tr><td>Area under the ROC curve</td><td></td><td>0.993</td></tr>
+</table>
+<p>F1 by platform: Windows 1.00, Linux 1.00, network 1.00, web 0.81. Web is the hardest because a few attack requests hide among many normal ones. The web rule covers this gap.</p>
+<p><b>Unseen variants.</b> For each of the eight attack types, 20 "stealth" windows were generated that are slower and quieter than anything in training. Result: all 160 were either alerted or escalated to a person. None passed silently.</p>
+<p><b>Speed.</b> In the closed loop, the tagged web attack was detected about 1 second after it started. Tier 3 and Tier 4 assets were contained automatically in well under a second.</p>
+{{FIG:10-blue-model|Figure 3. The confusion matrix with the threshold slider and the precision-recall trade-off.}}
+
+<h1>8. How to demonstrate Blue (5 to 7 minutes)</h1>
+<ol>
+<li>Start Mobius. Sign in as <b>SOC Analyst</b>.</li>
+<li>Tab <b>Telemetry</b>. Show one raw line and its normalised event.
+<p class="say">Say: "Five vendors, one schema. After this point the rest of the system does not know which vendor a log came from."</p></li>
+<li>Tab <b>Simulator</b>. Click <b>Kerberoasting</b>, then <b>Password spraying</b>, then <b>DNS tunnelling</b>. Each click injects real-format log lines.</li>
+<li>Tab <b>Incidents</b>. Three incidents are in the queue. Point at "Detected by" and "Containment".
+<p class="say">Say: "The workstation is Tier 3, so it was isolated automatically. The domain controller is Tier 1, so the system is waiting for me."</p></li>
+<li>Click the incident that is waiting. Read "Why this alert fired". Scroll to the evidence and show a raw log line.</li>
+<li>In the box "Your decision is needed", type a short note and click <b>Approve and execute</b>. The state changes to contained and MTTC is filled in.</li>
+<li>Tab <b>SOAR and guardrails</b>. Show the device command log: the exact vendor commands that ran.</li>
+<li>Tab <b>Simulator</b>. Click <b>Attack that spoofs the gateway address</b>. Back in Incidents, show "blocked by guardrail".</li>
+<li>In the Simulator, choose variant <b>stealth (unseen variant)</b> and click <b>Kerberoasting</b>. The new incident says "low confidence, needs review" and no action was taken.
+<p class="say">Say: "This is a version the model never saw. It did not ignore it and it did not act blindly. It escalated."</p></li>
+<li>Tab <b>Detection and model</b>. Show the confusion matrix. Move the threshold and show precision and recall changing. Scroll to "Unseen attack variants".</li>
+<li>If a Red campaign has run: tab <b>Virtual patching</b>, choose the campaign, deploy, and show HTTP 200 before and 403 after.</li>
+</ol>
+{{FIG:09-blue-incidents|Figure 4. The incident queue with detection source, confidence, containment state and time to detect.}}
+
+<h1>9. Where the code is</h1>
+<table>
+<tr><th>File in mobius/blue</th><th>What it does</th></tr>
+<tr><td><code>normalize.py</code></td><td>The five parsers, the canonical event, the allowed-fields view for the model.</td></tr>
+<tr><td><code>features.py</code></td><td>The 22 features per entity and window.</td></tr>
+<tr><td><code>ml.py</code></td><td>Logistic regression, training, exact explanations, uncertainty, confusion matrix, AUC.</td></tr>
+<tr><td><code>rules.py</code></td><td>The ten correlation rules.</td></tr>
+<tr><td><code>attack_kb.json</code></td><td>Short ATT&amp;CK descriptions used for retrieval and recovery advice.</td></tr>
+<tr><td><code>soar.py</code></td><td>Intents, the five drivers, guardrails, the decision order.</td></tr>
+<tr><td><code>engine.py</code></td><td>Ties it together: ingest, detect, explain, respond, virtual patch, KPIs, publish to GRC.</td></tr>
+</table>
+
+<h2>SRS features of CNC 411 and where each is proven</h2>
+{{SRS:M05,M06,M07,E02}}
+
+<h1 class="newpage">10. Possible questions and answers</h1>
+
+<h2>Collection and normalisation</h2>
+<p class="q">Q1. Why do you normalise logs?</p>
+<p class="a">So that rules and the model are written once. Without it we would need a Kerberoasting rule per vendor format. After normalisation, a failed logon is the same event whether it came from Windows or Linux.</p>
+
+<p class="q">Q2. Which schema did you follow?</p>
+<p class="a">Our own canonical event, with field names in the style of the Elastic Common Schema and OCSF: time, vendor, category, action, source, destination, host, user, process, details. It is defined in <code>event.schema.json</code> and every parsed event is validated against it.</p>
+
+<p class="q">Q3. What happens to a line that no parser understands?</p>
+<p class="a">It is counted as unparsed and the count is shown in the Telemetry tab. It does not crash the pipeline and it does not create an empty event.</p>
+
+<p class="q">Q4. What if the same log arrives twice, or late?</p>
+<p class="a">The event ID is a hash of the raw line, so a duplicate has the same ID and is ignored. Windows are built from the time inside the event, not the time of arrival, so a late event is placed where it belongs.</p>
+
+<p class="q">Q5. Are these real devices?</p>
+<p class="a">No. They are simulators in the lab that write the real log formats and accept the real kind of commands. We say this openly. The parsers and drivers are written against the vendor formats, so the same code would read real logs of those formats.</p>
+
+<h2>Detection</h2>
+<p class="q">Q6. Why both rules and machine learning?</p>
+<p class="a">Rules are precise and easy to explain, but they only catch what was written. The model generalises to behaviour that no rule describes, but it can be wrong. Together they cover each other. An incident shows whether it was found by a rule, by the model, or by both.</p>
+
+<p class="q">Q7. Why logistic regression and not a neural network?</p>
+<p class="a">Because every alert must be explained. With a linear model the explanation is exact and can be checked by hand. A deep model would need an approximate explainer. For 22 well-chosen features the linear model already reaches F1 0.98 on our test set.</p>
+
+<p class="q">Q8. Did you use scikit-learn?</p>
+<p class="a">No. The model, the training loop, the standardisation, the confusion matrix and the AUC are written in <code>ml.py</code> with the standard library. We can show every line.</p>
+
+<p class="q">Q9. How was the model trained, and on what data?</p>
+<p class="a">On 1,440 labelled five-minute windows produced by the lab's log simulator: eight attack types and seven kinds of normal activity, across Windows, Linux, network and web. 70% for training, 30% for testing, with a fixed seed. Features are standardised, then mini-batch gradient descent runs for 60 passes with a small L2 penalty.</p>
+
+<p class="q">Q10. Is the dataset balanced? Why does that matter?</p>
+<p class="a">Yes, half attack and half normal. With a very unbalanced set, a model can reach high accuracy by always saying "normal". That is also why we report precision, recall and F1, not only accuracy.</p>
+
+<p class="q">Q11. Explain the confusion matrix.</p>
+<p class="a">True positive: an attack that we alerted on (228). False negative: an attack we missed (9). False positive: normal activity we alerted on (1). True negative: normal activity left alone (195). Precision is how many alerts were real. Recall is how many attacks were caught.</p>
+
+<p class="q">Q12. What happens when you move the threshold?</p>
+<p class="a">A lower threshold catches more attacks (higher recall) but raises more false alarms (lower precision). A higher threshold does the opposite. The chart shows both lines, and the analyst can save a new threshold.</p>
+
+<p class="q">Q13. The results look very good. Are they realistic?</p>
+<p class="a">They are real measurements, but on simulated logs from our own lab. Real networks are noisier. We do not claim these numbers for production. What the project shows is the method: labelled evaluation, per-platform results, unseen variants, and a safe fallback.</p>
+
+<p class="q">Q14. Which false negatives did you get, and why?</p>
+<p class="a">Mostly web windows, where a few attack requests are mixed with many normal ones, so the averages look normal. That is why web F1 is 0.81 and why the web rule exists as a second layer.</p>
+
+<h2>Explanation</h2>
+<p class="q">Q15. How do you calculate the explanation?</p>
+<p class="a">Contribution of a feature = its weight times (its value minus the training average). For a linear model this is the exact SHAP value. The sum of all contributions plus the base value equals the score before the sigmoid.</p>
+
+<p class="q">Q16. Is a language model writing the explanation?</p>
+<p class="a">The numbers and the rule sentence come from code. The short analyst brief is written by the local engine from those facts. Because log content is sensitive, this task is never sent to an external model.</p>
+
+<p class="q">Q17. What is the "retrieved ATT&amp;CK context"?</p>
+<p class="a">We keep short descriptions of ATT&amp;CK techniques. The alert's own words are compared with them using TF-IDF text similarity, and the three closest are shown. It is a second opinion: if the top result agrees with the detected technique, that is noted.</p>
+
+<h2>Response</h2>
+<p class="q">Q18. When does Blue act without a person?</p>
+<p class="a">Only when all of these hold: the target is not protected, the detector is not uncertain, fewer than 6 automatic actions ran in the last 10 minutes, the asset is Tier 3 or 4, and confidence is at least 0.85.</p>
+
+<p class="q">Q19. How can an automated response cause an outage, and how do you prevent it?</p>
+<p class="a">By blocking something the business needs, for example the gateway, because an attacker spoofed its address. We keep a list of protected addresses, hosts and accounts. An action on any of them is refused before any device call. There is also a limit on how many automatic actions can run in a short time.</p>
+
+<p class="q">Q20. How is your SOAR vendor-neutral? (SRS OQ-03)</p>
+<p class="a">Playbooks produce intents such as "block this address". Each driver knows which intents it supports and how to express them for its vendor. We implemented FortiGate over REST, Cisco over command line, a Linux agent with iptables, a Windows agent with PowerShell, and Active Directory with PowerShell.</p>
+
+<p class="q">Q21. Can a containment action be undone?</p>
+<p class="a">Yes. Each intent has an opposite: unblock, release host, enable user, remove patch. Releasing an incident runs the opposite actions through the same drivers.</p>
+
+<p class="q">Q22. How do you know a virtual patch works?</p>
+<p class="a">We replay Red's own proof of concept. It must change from HTTP 200 to 403. Then we send a normal request, which must still succeed. Both results are shown in the table.</p>
+
+<p class="q">Q23. Why can some findings not be patched virtually?</p>
+<p class="a">A WAF looks at the content of a request. An attack on business logic, such as reading another user's order by changing an ID, looks exactly like a valid request. Only the application knows who owns the order, so only a code fix can stop it. We report those as "not patchable" instead of pretending.</p>
+
+<h2>Integration and integrity</h2>
+<p class="q">Q24. How do you prove the model does not use the exercise tag? (SRS DEP-02)</p>
+<p class="a">The feature extractor only receives a view of the event with a fixed list of fields, and the tag is not in that list. A test runs identical traffic with and without tags and asserts identical features. We can open <code>normalize.py</code> and show the list.</p>
+
+<p class="q">Q25. Then how does an incident know its exercise run ID?</p>
+<p class="a">After the incident is raised, Blue reads the labels of the evidence events and takes the most common run ID. This is for correlation and scoring only, and the incident says so.</p>
+
+<p class="q">Q26. How does GRC's data change Blue's behaviour?</p>
+<p class="a">The asset tier decides severity and whether a person must approve. The owner, service and maximum tolerable downtime go into the analyst brief. If GRC is down, Blue uses its last copy and marks it as stale.</p>
+
+<p class="q">Q27. What do you send to GRC?</p>
+<p class="a">Incident updates over API-04: technique, confidence, explanation, the timeline, MTTD, MTTC, MTTR, containment actions and their status, and any validated virtual patch. Each update has a sequence number so GRC can handle late or repeated deliveries.</p>
+
+<p class="q">Q28. What is concept drift, and what does your system do about it?</p>
+<p class="a">It is when new behaviour does not look like the training data. We test it with stealth variants. The system flags such windows as uncertain, raises a low-confidence incident for a person, and blocks automatic action. The model can be retrained from the Detection tab.</p>
+
+<h1>11. Honest limits</h1>
+<ul>
+<li>Devices and logs are simulated. No real firewall, switch or domain controller was used.</li>
+<li>The model's numbers describe this lab's data.</li>
+<li>The logistic regression cannot learn complicated combinations of features. Rules cover the known gaps.</li>
+<li>Virtual patches are signature rules on one parameter. A determined attacker may find another encoding, which is why the code fix is still listed as required.</li>
+</ul>

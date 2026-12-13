@@ -1,0 +1,223 @@
+<!-- file: Mobius-1-Platform-Guide | title: Mobius Platform Guide | subtitle: What it is, how to run it, and how to demonstrate it step by step -->
+
+<h1>1. Mobius in one minute</h1>
+<p>Mobius is one security platform with three parts. Each part belongs to one course.</p>
+<table>
+<tr><th>Part</th><th>Course</th><th>Its job, in one sentence</th></tr>
+<tr><td>Red</td><td>CNC 418</td><td>Attack the lab like a real attacker, and report only what it can prove.</td></tr>
+<tr><td>Blue</td><td>CNC 411</td><td>Read logs from many vendors, detect attacks, explain every alert, and respond safely.</td></tr>
+<tr><td>GRC</td><td>CNC 419</td><td>Know the regulations, measure risk, and update that risk from what Red and Blue actually did.</td></tr>
+</table>
+<p>The three parts form a loop. That is why the platform is called Mobius: a Mobius strip has one side, and here Red, Blue and GRC are one continuous surface.</p>
+<div class="box">
+<p><b>The loop in four steps.</b></p>
+<ol>
+<li>GRC publishes which assets are most important (criticality).</li>
+<li>Red attacks the most important asset first and proves each weakness.</li>
+<li>Blue sees the attack in the logs, explains the alert, and contains the attacker.</li>
+<li>GRC raises the risk when Red proves a weakness, and lowers it again when Blue responds.</li>
+</ol>
+</div>
+<p>Every step is a real API call between the parts. Nothing is copied by hand.</p>
+{{FIG:02-mission-control|Figure 1. Mission control after one closed-loop run. The four tiles at the top are the four steps of the loop.}}
+
+<h2>Words used in this guide</h2>
+<table>
+<tr><th>Word</th><th>Meaning</th></tr>
+<tr><td>Asset</td><td>Something the company owns and must protect: a server, an application, a database.</td></tr>
+<tr><td>Tier</td><td>How important an asset is. Tier 1 is the most critical. Tier 4 is the least.</td></tr>
+<tr><td>Finding</td><td>A weakness that Red has proven to be real.</td></tr>
+<tr><td>Incident</td><td>An attack that Blue has detected.</td></tr>
+<tr><td>Containment</td><td>Stopping an attack from continuing, for example by blocking an address.</td></tr>
+<tr><td>Inherent risk</td><td>The risk before any protection is counted.</td></tr>
+<tr><td>Residual risk</td><td>The risk that is left after protections and responses are counted.</td></tr>
+<tr><td>Lab</td><td>The fake company network that Mobius attacks and defends. It runs on your own computer.</td></tr>
+<tr><td>Exercise run ID</td><td>One label, like <code>run-20261213-zj7fwm</code>, that every part writes on its records for the same exercise.</td></tr>
+</table>
+
+<h1>2. The story inside the lab</h1>
+<p>The lab is a fictional bank called <b>Meridian Delta Bank</b>. It has 17 assets and 13 staff identities. All of it is invented. No real person or company is in the data.</p>
+<p>Three assets can be attacked by Red:</p>
+<table>
+<tr><th>Asset</th><th>What it is</th><th>Tier</th><th>Address in the lab</th></tr>
+<tr><td>Customer Payments Portal (pay-portal)</td><td>A web shop with a login, search, orders and an admin page</td><td>1</td><td>http://127.0.0.1:8431</td></tr>
+<tr><td>Mobile Banking API (mobile-api)</td><td>The server behind a mobile banking app</td><td>2</td><td>http://127.0.0.1:8433</td></tr>
+<tr><td>Aya Support Assistant (aya-chatbot)</td><td>A customer-support chatbot driven by a language model</td><td>3</td><td>http://127.0.0.1:8432</td></tr>
+</table>
+<p>The lab also has a firewall, a web application firewall (WAF), a switch, Windows and Linux hosts and an Active Directory server. These are small simulator programs. They accept the same commands as the real products and write logs in the same formats. This lets Blue practise on FortiGate, Cisco, Windows, Linux and web logs without owning the hardware.</p>
+
+<h1>3. How to start it</h1>
+<h2>What you need</h2>
+<ul>
+<li>Python 3.12. Nothing else has to be installed. Mobius uses only the Python standard library.</li>
+<li>Microsoft Edge or Google Chrome. Mobius runs it invisibly to prove that an attack script really executes.</li>
+</ul>
+<h2>Steps</h2>
+<ol>
+<li>Open a terminal in the project folder (the folder that contains <code>mobius.py</code>).</li>
+<li>Type <code>py mobius.py</code> and press Enter. On Linux or macOS type <code>python3 mobius.py</code>.</li>
+<li>Wait a few seconds until it prints a line that starts with <code>Console</code> followed by the address.</li>
+<li>Open a browser at <code>http://127.0.0.1:8418</code>.</li>
+<li>You see the sign-in page. Click a persona to sign in.</li>
+</ol>
+{{FIG:01-sign-in|Figure 2. The sign-in page. Each card is one demo persona.}}
+
+<h2>The five personas</h2>
+<table>
+<tr><th>Persona</th><th>What this person can do</th><th>First page</th></tr>
+<tr><td>Red Team Operator</td><td>Launch attack campaigns and read findings.</td><td>Red operator console</td></tr>
+<tr><td>SOC Analyst</td><td>Work on incidents, approve or deny containment, deploy virtual patches.</td><td>SOC workbench</td></tr>
+<tr><td>CISO / Risk Owner</td><td>See everything, run the closed loop, sign approvals, change risk treatment.</td><td>CISO and compliance portal</td></tr>
+<tr><td>Platform Administrator</td><td>Manage users, AI settings, deployment mode. Can see the workspaces but cannot attack or approve.</td><td>Admin and FinOps</td></tr>
+<tr><td>Auditor</td><td>Read everything. Change nothing.</td><td>CISO and compliance portal</td></tr>
+</table>
+<p>This is role-based access control. One person cannot both launch an attack and approve its containment. The server checks the role on every request, so hiding a button is not the only protection.</p>
+
+<h1>4. A tour of the console</h1>
+<p>The menu on the left has six pages.</p>
+<table>
+<tr><th>Page</th><th>What it is for</th><th>Tabs inside</th></tr>
+<tr><td>Mission control</td><td>The whole loop on one screen. One button runs everything.</td><td>none</td></tr>
+<tr><td>Purple loop and trace</td><td>Red, Blue and GRC working together.</td><td>Closed loop, Trace timeline, Evasion round, Chaos and resilience</td></tr>
+<tr><td>Red operator console</td><td>CNC 418</td><td>Campaign, Findings and chains, Proof gate, Agent memory, Mobile and API, Guardrails</td></tr>
+<tr><td>SOC workbench</td><td>CNC 411</td><td>Incidents, Telemetry, Detection and model, Simulator, SOAR and guardrails, Virtual patching</td></tr>
+<tr><td>CISO and compliance portal</td><td>CNC 419</td><td>Executive view, Assets and threats, Regulations, Mapping, Conflicts, Gaps and drift, Policies, AI registry, Risk register, Treatment and sign-off, Resilience, Traceability</td></tr>
+<tr><td>Admin and FinOps</td><td>Governance of the platform itself</td><td>Users and RBAC, Audit log, FinOps and licensing, AI governance, System, SRS traceability</td></tr>
+</table>
+<p>Status is never shown by colour alone. Every badge has a small icon and a word, so it can be read in a black-and-white print.</p>
+
+<h1 class="newpage">5. The ten-minute demonstration</h1>
+<p>Follow these steps in order. Each step says what to click, what you will see, and one sentence you can say while it happens.</p>
+
+<h2>Part A. The closed loop (about 3 minutes)</h2>
+<ol>
+<li><b>Sign in as CISO / Risk Owner.</b> Click <b>Mission control</b> in the menu.</li>
+<li><b>Click "Run the closed loop".</b> A black log window appears and fills line by line. The run takes about 45 seconds.
+<p class="say">Say: "One button starts a real exercise. GRC sends asset criticality to Red, Red attacks the payments portal, Blue watches the logs, and GRC recalculates risk."</p></li>
+<li><b>Read the four tiles when it finishes.</b> You will see about 25 verified findings, 3 or 4 incidents, a number of validated virtual patches, and the residual risk.
+<p class="say">Say: "Residual risk was 21.7. It rose to about 34 when Red proved its findings. It came back to 21.5 after Blue contained the attacker and patched. The register moved by itself."</p></li>
+<li><b>Click "Open trace timeline".</b> You see one list, in time order, from the asset to the after-action review. Click the small filters (Asset, Red exercise, Verified finding, Telemetry, Blue XAI alert, SOAR action, Incident update, Risk update, After-action review).
+<p class="say">Say: "Every line was written by a different subsystem, and they are joined by one exercise run ID."</p></li>
+</ol>
+{{FIG:03-trace-timeline|Figure 3. The trace timeline. One exercise, every stage, one key.}}
+
+<h2>Part B. Red (about 2 minutes)</h2>
+<ol start="5">
+<li><b>Open Red operator console, tab "Findings and chains".</b> The table lists each proven weakness with its severity, CVSS score and the method of proof.</li>
+<li><b>Click the row "Chain: administrator session takeover".</b> A panel opens with the four steps of the chain and how each was proven.
+<p class="say">Say: "Three medium weaknesses combine into a full administrator takeover. Each step was proven: a real browser ran the script, the cookie arrived at our listener, and replaying it opened the admin page."</p></li>
+<li><b>Open the tab "Proof gate".</b> It shows how many guesses were made, how many were proven, and how many were thrown away, with the reason for each.
+<p class="say">Say: "The planner is allowed to guess. A guess becomes a finding only with proof. Unverified exported is always zero."</p></li>
+<li><b>Open the tab "Guardrails" (sign in as Red Team Operator to use the test).</b> Leave the address <code>https://www.example.com/login</code> and click <b>Test this URL</b>. A red line says REFUSED.
+<p class="say">Say: "The list of allowed networks is a constant in the code. Red cannot be pointed at a real site, not by a setting and not by a redirect."</p></li>
+</ol>
+{{FIG:06-red-chain|Figure 4. A proven four-step attack chain.}}
+
+<h2>Part C. Blue (about 2 minutes)</h2>
+<ol start="9">
+<li><b>Open SOC workbench, tab "Incidents".</b> The queue shows each detected attack, the asset, who detected it (rule, model or both), the confidence and the containment state.</li>
+<li><b>Click the incident "Exploit Public-Facing Application".</b> The panel shows "Why this alert fired", with a bar for each feature.
+<p class="say">Say: "Red bars pushed the score towards attack, green bars towards normal. The numbers add up exactly to the model's score. This is not an approximation."</p></li>
+<li><b>Open the tab "Simulator".</b> Click <b>Kerberoasting</b>. Go back to Incidents: a new incident appears, already contained, because the asset is Tier 3.</li>
+<li><b>In the Simulator, click "Attack that spoofs the gateway address".</b> Go to Incidents. The containment state is "blocked by guardrail".
+<p class="say">Say: "An attacker pretended to be our gateway, hoping we would block it and cut ourselves off. The guardrail refused."</p></li>
+<li><b>Open the tab "Detection and model".</b> Show the confusion matrix and move the threshold slider.
+<p class="say">Say: "228 true positives, 195 true negatives, 1 false positive and 9 false negatives on data the model never saw in training. Moving the threshold trades false alarms against missed attacks."</p></li>
+</ol>
+{{FIG:18-blue-xai|Figure 5. Why an alert fired: exact feature contributions, the analyst brief and the retrieved ATT&amp;CK context.}}
+
+<h2>Part D. GRC (about 3 minutes)</h2>
+<ol start="14">
+<li><b>Open CISO and compliance portal, tab "Executive view".</b> Show the risk line that goes up and comes down.</li>
+<li><b>Open "Regulations".</b> Click <b>Use the bundled sample circular (PDF)</b>. Mobius reads a regulation it has never seen, extracts 10 clauses with page numbers, and lists the gaps it opens.
+<p class="say">Say: "This document was not in the knowledge base. The platform read the PDF, found the obligations, the deadlines and the numbers, and compared them with our controls."</p></li>
+<li><b>Open "Conflicts".</b> Two clauses are shown side by side with a status "pending legal review".
+<p class="say">Say: "One rule says keep logs for a year. Another gives a person the right to erasure. The platform shows both citations and does not choose. A person decides and signs."</p></li>
+<li><b>Open "Risk register".</b> Click a risk marked with Red evidence. The panel shows the formula, the same risk under six methodologies, and what reduces it.</li>
+<li><b>Open "Treatment and sign-off".</b> Keep the budget 250000 and click <b>Find the best portfolio</b>.
+<p class="say">Say: "This is an exact search over every combination of safeguards, not a guess. With 250,000 dollars it removes about 3.9 million dollars of expected yearly loss."</p></li>
+<li><b>Open "Resilience".</b> Show the BIA table. In "Change BIA values", enter an RTO and WRT that add up to more than the MTD. The change is rejected with the arithmetic shown.
+<p class="say">Say: "Recovery time plus work recovery time must not exceed the maximum tolerable downtime. The system refuses a plan that breaks this."</p></li>
+<li><b>Open "Traceability".</b> Choose a control objective. Read left to right: clause, control, policy, live evidence, risk.</li>
+</ol>
+{{FIG:13-grc-conflicts|Figure 6. Two conflicting obligations shown side by side for a human decision.}}
+
+<h2>Optional extras for the bonus</h2>
+<ul>
+<li><b>Evasion round.</b> Purple loop and trace, tab "Evasion round", click <b>Start</b>. It runs three Red campaigns in about two minutes. Round 2 is slower and encoded to avoid the WAF. In round 3 Blue has deployed virtual patches and Red finds less.</li>
+<li><b>Chaos.</b> Tab "Chaos and resilience", sign in as Platform Administrator, click <b>Run all fault-injection tests</b>. Thirteen tests run: duplicates, bad JSON, out-of-order events, an outage of GRC, and an AI provider that times out.</li>
+<li><b>Unseen target.</b> Admin and FinOps, tab "System", type any word (for example <code>delta7</code>) and click <b>Deploy an unseen target layout</b>. The shop restarts with different page names and parameter names. Launch a new Red campaign: it still finds the weaknesses, because it reads the application instead of using a fixed list of addresses.</li>
+</ul>
+
+<h1 class="newpage">6. How it is built</h1>
+<h2>Five layers</h2>
+<table>
+<tr><th>Layer</th><th>What is in it</th><th>Folder</th></tr>
+<tr><td>1. User experience</td><td>The web console</td><td><code>mobius/web</code></td></tr>
+<tr><td>2. Business services</td><td>Red engine, Blue engine, GRC engine, purple loop</td><td><code>mobius/red</code>, <code>blue</code>, <code>grc</code>, <code>purple</code></td></tr>
+<tr><td>3. Identity, safety, governance</td><td>Sign-in token, roles, target allowlist, proof gate, response guardrails, signed approvals, audit log</td><td><code>mobius/core</code> and parts of each engine</td></tr>
+<tr><td>4. Intelligence</td><td>Behaviour model, explanations, text retrieval, attack planner, risk calculators, optimiser, AI router</td><td><code>blue/ml.py</code>, <code>grc/risk.py</code>, <code>core/llm.py</code> and others</td></tr>
+<tr><td>5. Integration and storage</td><td>API server, contract checking, log normaliser, SARIF export, database</td><td><code>mobius/api</code>, <code>core/contracts.py</code>, <code>core/store.py</code></td></tr>
+</table>
+
+<h2>The four contracts between the parts</h2>
+<table>
+<tr><th>Name</th><th>Direction</th><th>What travels</th><th>Address</th></tr>
+<tr><td>API-01</td><td>GRC to Red and Blue</td><td>Asset profiles: tier, recovery targets, standards, owner</td><td><code>GET /api/v1/assets/profile</code></td></tr>
+<tr><td>API-02</td><td>Red to the lab, then into Blue's logs</td><td>Two headers on every attack request: <code>X-Exercise-Run-ID</code> and <code>X-Attack-Stage</code></td><td>HTTP headers</td></tr>
+<tr><td>API-03</td><td>Red to GRC</td><td>Verified findings as JSON or SARIF 2.1.0</td><td><code>POST /api/v1/findings</code></td></tr>
+<tr><td>API-04</td><td>Blue to GRC</td><td>Incidents with detection, containment and recovery times</td><td><code>POST /api/v1/incidents</code></td></tr>
+</table>
+<p>Every body is checked against a written schema. A wrong body gets the answer HTTP 422 and nothing is saved. The same body sent twice is ignored the second time. Times are always in UTC. Identifiers are always UUIDs.</p>
+
+<h2>Where data is kept</h2>
+<p>Everything is in one SQLite database file at <code>data/runtime/mobius.db</code>. The audit log inside it is append-only: each line stores the fingerprint (SHA-256) of the line before it, and the database refuses to change or delete a line. If someone edits the file by hand, the chain breaks and Admin, tab "Audit log", button <b>Re-verify the chain</b> shows it.</p>
+
+<h1>7. Three ways to run it</h1>
+<table>
+<tr><th>Mode</th><th>Command</th><th>When to use it</th></tr>
+<tr><td>All in one</td><td><code>py mobius.py</code></td><td>The normal demonstration. One process, one browser tab.</td></tr>
+<tr><td>Standalone</td><td><code>MOBIUS_MODE=standalone py mobius.py serve --service blue</code> (or <code>red</code>, or <code>grc</code>)</td><td>To grade one course alone. The other two parts are replaced by recorded JSON files in <code>mobius/fixtures</code>.</td></tr>
+<tr><td>Integrated in Docker</td><td><code>docker compose -f docker-compose.split.yml up --build</code></td><td>Four separate containers (grc, red, blue, lab) on one lab network. They talk only through the contracts.</td></tr>
+</table>
+<p>On Windows PowerShell, set the mode like this: <code>$env:MOBIUS_MODE = "standalone"</code>, then run the command.</p>
+<p>The Docker files are checked automatically on GitHub. On every push, GitHub builds the image and runs the full loop in three layouts: one container, four containers, and three standalone containers. All three pass.</p>
+
+<h1>8. The honest answer about AI</h1>
+<p>Mobius uses two kinds of AI, and it is important to describe them correctly.</p>
+<ul>
+<li><b>Machine learning that it trains itself.</b> Blue's behaviour model is a logistic regression written in this project. It is trained on labelled logs from the lab. Its numbers are real measurements.</li>
+<li><b>Language-model tasks.</b> Writing an analyst brief, a finding description, a policy text or an answer to a regulation question. By default these are produced by a <b>local engine</b>: ordinary code that fills a careful template from computed facts. It needs no internet and costs nothing.</li>
+</ul>
+<p>An administrator can switch the non-sensitive language tasks to a real model (Ollama on the same machine, or the Anthropic API) in Admin, tab "AI governance". If that model is slow, refuses or fails, Mobius falls back to the local engine automatically. These adapters are implemented and their fallback is tested, but they were not run against live services during development, so do not claim that they were.</p>
+<p>The rule that never changes: a language model may explain, but it never decides. Whether a weakness exists is decided by a proof. A risk score is decided by a formula. An approval is decided by a person.</p>
+
+<h1>9. Useful commands</h1>
+<table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>py mobius.py</code></td><td>Start the console and the lab.</td></tr>
+<tr><td><code>py mobius.py demo</code></td><td>Run the whole closed loop in the terminal and print the result.</td></tr>
+<tr><td><code>py mobius.py chaos</code></td><td>Run the 13 fault-injection tests.</td></tr>
+<tr><td><code>py mobius.py test</code></td><td>Run all 143 automated tests (about four minutes).</td></tr>
+<tr><td><code>py mobius.py reset</code></td><td>Delete the demo database and start clean.</td></tr>
+<tr><td><code>py mobius.py serve --variant delta7</code></td><td>Start with a re-skinned "unseen" build of the lab.</td></tr>
+<tr><td><code>py tools/build_docs.py</code></td><td>Rebuild these PDFs.</td></tr>
+</table>
+
+<h1>10. If something goes wrong</h1>
+<table>
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>"Address already in use"</td><td>Another copy is still running. Close it, or change the port: set <code>MOBIUS_PORT</code> to another number.</td></tr>
+<tr><td>Red finds no XSS</td><td>Edge or Chrome was not found. Install one, or set <code>MOBIUS_BROWSER</code> to the full path of the browser program.</td></tr>
+<tr><td>The page shows old data</td><td>Stop the program, run <code>py mobius.py reset</code>, start again.</td></tr>
+<tr><td>A button is missing</td><td>Your persona does not have that permission. Sign out and choose the right persona.</td></tr>
+<tr><td>The first Blue page is slow</td><td>On a new database the model trains at start-up. It takes about one second and happens once.</td></tr>
+</table>
+
+<h1>11. What Mobius is not</h1>
+<ul>
+<li>It is not connected to real firewalls, real Active Directory or a real bank. The devices are simulators.</li>
+<li>It is not a scanner for other networks. Red can reach only this computer and one private lab network.</li>
+<li>Its regulation texts are short summaries written for this project. They are not the official texts and not legal advice.</li>
+<li>Its model numbers describe this lab. A real network would need its own data and its own evaluation.</li>
+</ul>

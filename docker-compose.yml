@@ -1,0 +1,14 @@
+# All-in-one: the whole platform and its lab in one container.
+#   docker compose up --build        then open http://127.0.0.1:8418
+services:
+  mobius:
+    build: .
+    image: mobius:1.0
+    ports:
+      - "127.0.0.1:8418:8418"
+    environment:
+      MOBIUS_SECRET: ${MOBIUS_SECRET:-change-me-for-anything-but-a-classroom-demo}
+    volumes:
+      - mobius-data:/data
+volumes:
+  mobius-data:

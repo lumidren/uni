@@ -159,13 +159,21 @@ export function tabs(items, initial) {
   const bar = h("div", { class: "tabs", role: "tablist" });
   const pane = h("div", {});
   const key = `tab:${location.hash.split("?")[0]}`;
-  let current = items.find((i) => i.id === (initial || sessionStorage.getItem(key))) || items[0];
+  const link = new URLSearchParams(location.hash.split("?")[1] || "");
+  const linked = link.get("tab");                                                          // #/grc?tab=risk opens that tab
+  let wantOpen = link.get("open");
+  let current = items.find((i) => i.id === (linked || initial || sessionStorage.getItem(key))) || items[0];
   async function show(item) {
     current = item;
     sessionStorage.setItem(key, item.id);
     bar.querySelectorAll("button").forEach((b) => { b.classList.toggle("active", b.dataset.id === item.id); b.setAttribute("aria-selected", b.dataset.id === item.id); });
     mount(pane, h("div", { class: "empty" }, h("span", { class: "spinner" })));
     try { mount(pane, await item.render()); } catch (e) { mount(pane, note(`Could not load this tab: ${e.message}`, "critical")); }
+    if (wantOpen) {                                  // #/red?tab=findings&open=takeover opens the first row that mentions it (read-only: it only opens the detail panel)
+      const row = [...pane.querySelectorAll("tbody tr.click")].find((r) => r.textContent.toLowerCase().includes(wantOpen.toLowerCase()));
+      wantOpen = null;
+      row?.click();
+    }
   }
   // items may carry a `group`: tabs of one group sit together under a small caption, and the bar wraps instead of scrolling
   const groups = [];

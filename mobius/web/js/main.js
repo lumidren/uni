@@ -174,5 +174,15 @@ async function overview() {
       h("div", {}, h("h4", {}, "Safety"), h("p", { class: "small muted", style: "margin-top:8px" }, "Red can only reach loopback and the lab subnet. Every dataset is synthetic. A language model never decides a finding, a risk score or an approval.")))));
 }
 
-window.addEventListener("hashchange", route);
-route();
+// Deep links for demos and for tools/screenshots.py:  /?demo=ciso&theme=light#/grc?tab=risk
+// `demo` signs in as that persona through the same one-click demo sign-in the first page offers (the server decides whether it is enabled).
+async function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("theme") === "light" || q.get("theme") === "dark") theme.apply(q.get("theme"));
+  if (q.get("demo") && state.user?.username !== q.get("demo")) {
+    try { const out = await api.post("/auth/demo-login", { username: q.get("demo") }); state.token = out.token; state.user = out.user; localStorage.setItem("mobius_token", out.token); } catch { /* fall through to the sign-in page */ }
+  }
+  window.addEventListener("hashchange", route);
+  route();
+}
+boot();

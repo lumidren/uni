@@ -186,12 +186,15 @@ class BlueEngine:
             if not upgraded and set(evidence_ids) <= set(existing["xai"]["evidence_event_ids"]):
                 return None
             existing["xai"]["evidence_event_ids"] = list(dict.fromkeys(existing["xai"]["evidence_event_ids"] + evidence_ids))[:80]
+            rose = round(max(existing["confidence"], confidence), 2) > round(existing["confidence"], 2)
             existing["confidence"] = max(existing["confidence"], confidence)
             existing["event_count"] = len(window)
             existing["correlation"]["tagged_events"] = max(existing["correlation"]["tagged_events"], len(tagged))
             existing["correlation"]["stages"] = sorted(set(existing["correlation"]["stages"])
                                                        | ({e["labels"].get("attack_stage") for e in tagged} - {None}))
             if not upgraded:                                  # more evidence, same state: keep it locally, do not re-publish
+                if rose:
+                    existing["triage"] = self._triage(existing, window)
                 self.store.put("blue_incident", existing["incident_id"], existing)
                 return None
             if upgraded:                                      # a rule now confirms what the model was unsure about

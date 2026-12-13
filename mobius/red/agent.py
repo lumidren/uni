@@ -157,13 +157,15 @@ class RedEngine:
 
     # ------------------------------------------------------------ campaigns
     def start(self, asset_ids: list[str] | None = None, *, run_id: str | None = None, actor: str = "red.operator",
-              max_steps: int | None = None, capture: dict | None = None, wait: bool = False):
+              max_steps: int | None = None, capture: dict | None = None, wait: bool = False,
+              attacker_ip: str | None = None):
         run_id = run_id or new_run_id()
-        fn = lambda job: self._campaign(job, run_id, asset_ids or [], actor, max_steps, capture)
+        fn = lambda job: self._campaign(job, run_id, asset_ids or [], actor, max_steps, capture, attacker_ip)
         runner = self.app.jobs.run_sync if wait else self.app.jobs.start
         return runner("red_campaign", fn, run_id=run_id)
 
-    def _campaign(self, job, run_id: str, asset_ids: list[str], actor: str, max_steps: int | None, capture: dict | None) -> dict:
+    def _campaign(self, job, run_id: str, asset_ids: list[str], actor: str, max_steps: int | None, capture: dict | None,
+                  attacker_ip: str | None = None) -> dict:
         self.ensure_oob()
         started = time.time()
         job.log(f"campaign {run_id} started by {actor}")
@@ -181,7 +183,7 @@ class RedEngine:
         self.store.put("red_run", run_id, run)
         for a in ranked:
             job.log(f"priority {a['priority_score']:>3}: {a['hostname']} ({a['priority_reason']})")
-        transport = Transport(run_id, self.settings.red_attacker_ip, max_steps or self.settings.red_max_steps,
+        transport = Transport(run_id, attacker_ip or self.settings.red_attacker_ip, max_steps or self.settings.red_max_steps,
                               self.settings.red_max_rps, [a["ip_or_url"] for a in chosen],
                               on_event=lambda kind, msg: job.log(msg, "adapt" if kind == "adapt" else "guardrail"))
         gate, all_findings, adaptations = Gate(), [], 0

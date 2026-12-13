@@ -1,0 +1,64 @@
+<!-- file: Mobius-6-Video-Scripts | title: Mobius Video Scripts | subtitle: What to click and what to say for the narrated demo videos and the joint purple demo -->
+
+<h1>1. Before you record</h1>
+<ol>
+<li>Close other programs. Stop any old copy of Mobius.</li>
+<li>In the project folder run <code>py mobius.py reset</code>, then <code>py mobius.py</code>.</li>
+<li>Open <code>http://127.0.0.1:8418</code> in a browser window about 1280 pixels wide. Zoom the page to 110% so text is readable in the video.</li>
+<li>Use any screen recorder you already have. On Windows, the Snipping Tool can record the screen (press Windows + Shift + R).</li>
+<li>Speak slowly. Each script below is written to last three to five minutes at a calm pace.</li>
+<li>If you make a mistake, keep going and re-record that part later. Do not restart the whole video.</li>
+</ol>
+<p>In the scripts, <b>bold</b> is something to click and the indented lines are what to say. You can change the words; keep the facts.</p>
+<p class="small">These scripts cover the Blue video, the GRC video and the joint demo. For the Red video, follow Part A step 1 to 2 and Part B of the ten-minute demonstration in the Platform Guide, and say what each screen shows.</p>
+
+<h1>2. Blue video (CNC 411), about four minutes</h1>
+<table>
+<tr><th style="width:14%">Time</th><th style="width:36%">On screen</th><th>Say</th></tr>
+<tr><td>0:00</td><td>Sign-in page. Click <b>SOC Analyst</b>.</td><td>"This is Mobius Blue, the detection and response part of our platform. It collects logs from different vendors, detects attacks, explains each alert, and responds safely."</td></tr>
+<tr><td>0:20</td><td>Tab <b>Telemetry</b>. Point at the raw line and the normalised event.</td><td>"Logs arrive from FortiGate, Cisco, Windows, Linux and a web server. Five parsers turn them into one schema. Here is a raw line, and here is the same line as a normalised event."</td></tr>
+<tr><td>0:45</td><td>Tab <b>Simulator</b>. Click <b>Kerberoasting</b>, <b>Password spraying</b>, <b>DNS tunnelling</b>.</td><td>"I inject three attacks. Each button writes real-format log lines into the pipeline."</td></tr>
+<tr><td>1:05</td><td>Tab <b>Incidents</b>.</td><td>"Three incidents. The workstation is a Tier 3 asset, so it was isolated automatically in a fraction of a second. The domain controller is Tier 1, so the system is waiting for a person."</td></tr>
+<tr><td>1:30</td><td>Click the waiting incident. Point at the bars.</td><td>"Every alert explains itself. This rule matched, with its exact condition. These bars are the features of the behaviour model: red pushed the score towards attack, green towards normal. They add up exactly to the score."</td></tr>
+<tr><td>2:00</td><td>Scroll to evidence, then type a note and click <b>Approve and execute</b>.</td><td>"Here are the events and their original log lines. I approve containment. My name, the time and my note are recorded, and the action runs."</td></tr>
+<tr><td>2:20</td><td>Tab <b>SOAR and guardrails</b>. Show the command log.</td><td>"The response is vendor-neutral. The decision says 'disable this user'; the driver turned it into a PowerShell command for Active Directory."</td></tr>
+<tr><td>2:40</td><td>Tab <b>Simulator</b>, click <b>Attack that spoofs the gateway address</b>. Back to <b>Incidents</b>.</td><td>"Now an attacker pretends to be our gateway, hoping we block it and cut ourselves off. The attack is detected, but the guardrail refuses the action."</td></tr>
+<tr><td>3:05</td><td>Simulator: choose <b>stealth (unseen variant)</b>, click <b>Kerberoasting</b>. Open the new incident.</td><td>"This is a slow version the model never saw. It is marked low confidence and sent to a person. No automatic action is taken when the system is unsure."</td></tr>
+<tr><td>3:30</td><td>Tab <b>Detection and model</b>. Move the threshold slider.</td><td>"On 433 test windows: 228 true positives, 195 true negatives, 1 false positive, 9 false negatives. Precision 99.6%, recall 96.2%. Moving the threshold shows the trade-off."</td></tr>
+<tr><td>3:55</td><td>Stay on the page.</td><td>"These numbers come from our simulated lab. The point is the method: explain every alert, protect critical assets, and escalate when unsure. Thank you."</td></tr>
+</table>
+
+<h1>3. GRC video (CNC 419), about four and a half minutes</h1>
+<p>Before recording: sign in as CISO, open Mission control and click <b>Run the closed loop</b> once, so there is live evidence. Wait for it to finish.</p>
+<table>
+<tr><th style="width:14%">Time</th><th style="width:36%">On screen</th><th>Say</th></tr>
+<tr><td>0:00</td><td><b>CISO and compliance portal</b>, tab <b>Executive view</b>.</td><td>"This is Mobius GRC. It keeps regulations, controls and risk in one place, and it updates risk from real evidence. This line rose when our Red team proved weaknesses and fell when our Blue team responded. Nobody edited it."</td></tr>
+<tr><td>0:30</td><td>Tab <b>Regulations</b>. Type a question, click <b>Ask</b>.</td><td>"Eight frameworks are stored as structured clauses. I can ask a question, and the answer cites the clauses it used."</td></tr>
+<tr><td>0:50</td><td>Click <b>Use the bundled sample circular (PDF)</b>.</td><td>"Now a regulation the system has never seen. It reads the PDF, splits it into ten clauses with page numbers, finds the obligations and the deadlines, and lists the gaps against our controls."</td></tr>
+<tr><td>1:20</td><td>Tab <b>Mapping</b>. Compare GDPR and EG-PDPL. Open one pair.</td><td>"Mapping is by structure, not wording. Both laws require breach notification in 72 hours, but the Egyptian law adds a notice to individuals within three working days. So this is 'partially overlapping', and the reason is written here."</td></tr>
+<tr><td>1:50</td><td>Tab <b>Conflicts</b>.</td><td>"Some rules contradict each other. One says keep logs for a year; another gives a right to erasure. Both citations are shown side by side. The system does not choose. It waits for a legal review and a signature."</td></tr>
+<tr><td>2:15</td><td>Tab <b>Risk register</b>. Change the methodology. Click a risk with Red evidence.</td><td>"The register can be scored by six methodologies. I switch one and every risk is re-scored. For this risk I can see the formula, the Red findings that raised it, and what reduces it."</td></tr>
+<tr><td>2:50</td><td>Tab <b>Treatment and sign-off</b>. Click <b>Find the best portfolio</b>.</td><td>"With a budget of 250,000 dollars, an exact search over all sixteen thousand combinations picks the safeguards that remove the most expected loss: about 3.9 million dollars per year."</td></tr>
+<tr><td>3:15</td><td>Tab <b>Resilience</b>. Show the BIA table. Enter RTO 120, WRT 60, MTD 100.</td><td>"Recovery time plus work recovery time must fit inside the maximum tolerable downtime. Every asset shows the proof. If I enter values that break the rule, the change is rejected."</td></tr>
+<tr><td>3:45</td><td>Scroll to breach clocks and an after-action review.</td><td>"For a privacy incident the legal clocks start: 72 hours, and three working days under Egyptian law. When the incident is resolved, the review is drafted automatically and sent for sign-off."</td></tr>
+<tr><td>4:10</td><td>Tab <b>Traceability</b>.</td><td>"Finally, one line from the regulation to the control, to the policy, to live evidence, to the risk. Thank you."</td></tr>
+</table>
+
+<h1 class="newpage">4. Joint purple demo, five to seven minutes</h1>
+<p>Three speakers can share this: one per course. The administrator persona is used at the end.</p>
+<table>
+<tr><th style="width:14%">Time</th><th style="width:36%">On screen</th><th>Say</th></tr>
+<tr><td>0:00</td><td>Sign in as <b>CISO</b>. <b>Mission control</b>.</td><td>"Mobius joins Red, Blue and GRC into one loop. We will run one exercise and follow it through all three."</td></tr>
+<tr><td>0:20</td><td>Click <b>Run the closed loop</b>. Let the log scroll.</td><td>"Step one: GRC publishes asset criticality. The payments portal is Tier 1. Step two: Red attacks it and proves each finding. Step three: Blue reads the lab's logs, detects and contains. Step four: GRC recalculates."</td></tr>
+<tr><td>1:15</td><td>Read the four tiles.</td><td>"Twenty-five verified findings, none unverified. Blue raised its incidents and contained the attacker. Residual risk went from 21.7 to about 34 and back to 21.5."</td></tr>
+<tr><td>1:40</td><td>Click <b>Open trace timeline</b>. Click the filters one by one.</td><td>"One timeline, one exercise ID. Asset, Red exercise, verified finding, telemetry, Blue alert, response action, incident update, risk update, after-action review."</td></tr>
+<tr><td>2:20</td><td><b>Red operator console</b>, tab <b>Findings and chains</b>, then <b>Proof gate</b>.</td><td>(Red speaker) "Every finding here has a proof method. The gate shows the guesses that were discarded. Nothing unproven is exported."</td></tr>
+<tr><td>3:00</td><td><b>SOC workbench</b>, tab <b>Incidents</b>. Open the web incident.</td><td>(Blue speaker) "Blue did not know about the exercise tag when detecting. Here is why the alert fired, and here is the containment. On this Tier 1 asset a person approved it."</td></tr>
+<tr><td>3:40</td><td>Tab <b>Virtual patching</b>.</td><td>(Blue speaker) "Blue then protected Red's findings. Each patch was tested by replaying Red's own proof: 200 before, 403 after. Logic flaws are honestly marked as needing a code fix."</td></tr>
+<tr><td>4:15</td><td><b>CISO and compliance portal</b>, tab <b>Risk register</b>. Open a risk with both badges.</td><td>(GRC speaker) "This risk shows Red evidence and Blue evidence. Likelihood rose because the exploit is proven. Residual fell because the response worked. The controls are marked as drifting until the code is fixed."</td></tr>
+<tr><td>4:50</td><td>Tab <b>Resilience</b>, after-action review.</td><td>(GRC speaker) "And the after-action review was written from those facts, waiting for the CISO's signature."</td></tr>
+<tr><td>5:15</td><td><b>Purple loop and trace</b>, tab <b>Evasion round</b>. Click <b>Start</b> (or show a finished one).</td><td>"For the bonus: three rounds. Red attacks, then changes its timing and encoding, then tries again after Blue adapted. Fifteen, sixteen, then nine findings. Blue detected every round."</td></tr>
+<tr><td>6:00</td><td>Sign in as <b>Platform Administrator</b>. Tab <b>Chaos and resilience</b>. Click <b>Run all fault-injection tests</b>.</td><td>"Finally resilience: duplicates, bad data, out-of-order events, an outage of GRC, an AI provider that times out. Thirteen of thirteen pass."</td></tr>
+<tr><td>6:30</td><td>Back to <b>Mission control</b>.</td><td>"One platform, three teams, one loop. Thank you."</td></tr>
+</table>
+<p class="small">Timing note: the evasion round takes about two minutes to run. For a live demo, start it before you begin speaking and return to it at the end, or show the result of a round you ran earlier.</p>

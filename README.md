@@ -120,13 +120,14 @@ Plain-language PDFs are in [`docs/pdf`](docs/pdf):
 
 | File | For |
 |---|---|
-| `Mobius-1-Platform-Guide` | What Mobius is, how to run it, and a click-by-click demo script |
-| `Mobius-2-Red-Team-CNC418-Explained` | The Red subsystem explained step by step, with likely questions and answers |
-| `Mobius-3-Blue-Team-CNC411-Explained` | The Blue subsystem, same format |
+| `Mobius-1-Platform-Guide` | What Mobius is, how to run it, and a click-by-click ten-minute demo script |
+| `Mobius-3-Blue-Team-CNC411-Explained` | The Blue subsystem explained step by step, with likely questions and answers |
 | `Mobius-4-GRC-CNC419-Explained` | The GRC subsystem, same format |
 | `Mobius-5-Defence-Questions-and-Traceability` | Cross-cutting question bank, SRS traceability for all 59 features, rubric map, business canvas |
-| `Mobius-6-Video-Scripts` | Narration scripts for the three demo videos and the joint purple demo |
-| `Report-CNC418-Red`, `Report-CNC411-Blue`, `Report-CNC419-GRC` | The three technical reports |
+| `Mobius-6-Video-Scripts` | Narration scripts for the Blue and GRC videos and the joint purple demo |
+| `Report-CNC411-Blue`, `Report-CNC419-GRC` | Technical reports with decision records, the confusion matrix and the BIA proofs |
+
+A stand-alone explainer and technical report for the Red subsystem are not included yet. The Red demo steps are in the Platform Guide (section 5, part B).
 
 Rebuild them with `py tools/build_docs.py`.
 

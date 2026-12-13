@@ -1,109 +1,163 @@
-# The Integrated Red–Blue–GRC Enterprise Security Platform
+# Mobius
 
-> Think like attackers. Engineer like defenders. Decide like risk owners.
+**One platform where the Red team, the Blue team and GRC work as a single loop.**
 
-Three AI-driven security systems — an offensive **Red Team** agent, a defensive
-**Blue Team** pipeline, and a **GRC** governance platform — built to stand alone
-*and* to operate as one platform, wired together by a single `exercise_run_id`.
-Integrated Cybersecurity Capstone (CNC 418 · CNC 411 · CNC 419).
+GRC tells Red what matters most. Red attacks it and proves what is really exploitable. Blue detects the attack, explains the alert, and contains it safely. GRC then recalculates risk from what actually happened. Every hand-over is a real API call that you can open and read.
 
-**Everything runs offline with zero installs** — the core of every system is
-Python-stdlib-only. No Docker, no network, no API keys required for the demos.
+Built for the integrated cybersecurity capstone: **CNC 418** (Red), **CNC 411** (Blue), **CNC 419** (GRC). It covers all 59 feature IDs of the enterprise SRS, including the stretch and bonus modules.
 
-```bash
-python integration/demo_scenario.py     # the whole platform, end to end
+![Mission control](docs/img/02-mission-control.jpg)
+
+```
+py mobius.py            # then open http://127.0.0.1:8418
 ```
 
-## The three systems
+No install step. Python 3.12 standard library only. Zero third-party packages.
 
-| Course | System | One-command demo | Headline result |
+---
+
+## What it does
+
+| | Red (CNC 418) | Blue (CNC 411) | GRC (CNC 419) |
 |---|---|---|---|
-| **CNC 418** | [Red Team agent](cnc418-redteam/README.md) | `python cnc418-redteam/cli.py --start-mock` | 6 verified findings incl. a 2-step chain; 1 claim correctly **rejected** |
-| **CNC 411** | [Blue Team pipeline](cnc411-blueteam/README.md) | `python cnc411-blueteam/cli.py` | **acc 0.976 · precision 1.00 · recall 0.95 · F1 0.975 · FPR 0.00** |
-| **CNC 419** | [GRC platform](cnc419-grc/README.md) | `python cnc419-grc/cli.py` | 66 cross-framework mappings, 3 conflicts, live risk updates |
-| **Bonus** | [Integration](integration/README.md) | `python integration/demo_scenario.py` | GRC→Red→Blue→GRC with full traceability |
+| **Core** | Autonomous campaigns against a web shop, an LLM chatbot and a mobile API | Collects FortiGate, Cisco, Windows, Linux and web logs into one schema | Eight frameworks as a searchable clause base; ingests an unseen regulation PDF |
+| **Intelligence** | Context-aware payloads, memory, six multi-step attack chains, WAF evasion | Ten correlation rules, a behaviour model, exact SHAP explanations, drift detection | Structural cross-framework mapping with rationale, conflict detection, six risk methodologies |
+| **Guardrails** | Hard-coded target allowlist, step budget, rate governor, proof gate | Tiered autonomy, protected-asset list, blast-radius limit, human approval | Signed CISO sign-off, BIA arithmetic that rejects invalid input, LLM never decides |
+| **Output** | Verified findings as JSON and SARIF 2.1.0 with reproduction steps | Incidents with MTTD, MTTC, MTTR and validated virtual patches | Live risk register, optimised safeguard portfolio, policies, breach clocks, after-action reviews |
 
-> **SOC console dashboard:** `python integration/dashboard/build_dashboard.py` →
-> open [`integration/dashboard/dashboard.html`](integration/dashboard/README.md) for a
-> dark, single-page view of a whole exercise (findings, incidents, risk register,
-> confusion matrix, conflicts, traceability).
+## Measured results
 
-## What makes it one platform
+Everything below comes from runs on this code. Nothing is estimated. The lab, its logs and its data are synthetic.
+
+**Red**, one campaign per target:
+
+| Target | Verified findings | Discarded hypotheses | Chains | Unverified exported | Time |
+|---|---|---|---|---|---|
+| Payments portal (web) | 25 | 10 | 4 | 0 | 18 s |
+| Support chatbot (LLM) | 5 | 0 | 1 | 0 | 5 s |
+| Mobile banking API | 6 | 2 | 1 | 0 | 1 s |
+
+The most severe chains: administrator session takeover (CVSS 9.3, four steps: reflected XSS, readable cookie, staff member opens a link, session replay), forged admin token on the mobile API (9.8), and admin console reached with a leaked key (9.1). Against two re-skinned "unseen" builds of the shop, with different routes and parameter names, the same agent proved 22 and 20 findings.
+
+**Blue**, behaviour model on a held-out test set of 433 labelled windows:
+
+| TP | TN | FP | FN | Precision | Recall | F1 | AUC |
+|---|---|---|---|---|---|---|---|
+| 228 | 195 | 1 | 9 | 0.996 | 0.962 | 0.979 | 0.993 |
+
+Per platform F1: Windows 1.00, Linux 1.00, network 1.00, web 0.81. On eight stealth attack variants the model never saw, 160 of 160 windows were either alerted or escalated to a human; none passed silently.
+
+**Closed loop** on the payments portal (`py mobius.py demo`): mean residual risk 21.7 before, 33.8 when Red proved its findings, 21.5 after Blue's containment and virtual patches. Eleven virtual patches validated by replaying Red's own proof of concept (HTTP 200 before, 403 after, normal request still 200); nine findings correctly reported as not patchable at the network layer.
+
+**Evasion round** (Red mutates, Blue adapts): 15 findings against a signature WAF, 16 when Red slowed down and encoded its payloads, 9 after Blue deployed virtual patches. Blue detected every round in under 1.5 seconds.
+
+**GRC**, budget optimiser at USD 250,000: an exact search over 16,384 safeguard combinations chose a USD 242,000 portfolio that removes USD 3,916,023 of yearly expected loss (return 15.2x).
+
+**Resilience**: 13 of 13 fault-injection tests pass (duplicate and conflicting deliveries, malformed JSON, out-of-order events, peer outage with cache, outbox and replay, AI provider timeout).
+
+**Quality**: 143 automated tests. CI runs them on Linux and Windows, builds the Docker image, and drives the full loop in three container layouts.
+
+## A two-minute tour
+
+1. Start it: `py mobius.py`. Open `http://127.0.0.1:8418`.
+2. Choose the **CISO** persona. Press **Run the closed loop** on Mission control.
+3. Watch the four steps: GRC publishes asset criticality, Red attacks and proves, Blue detects and contains, GRC recalculates.
+4. Open **Purple loop and trace** to see one timeline from asset to after-action review, joined by a single exercise run ID.
+
+| Red: proven chain | Blue: why the alert fired |
+|---|---|
+| ![chain](docs/img/06-red-chain.jpg) | ![xai](docs/img/18-blue-xai.jpg) |
+
+| GRC: conflicting obligations side by side | GRC: optimised safeguard portfolio |
+|---|---|
+| ![conflicts](docs/img/13-grc-conflicts.jpg) | ![optimiser](docs/img/19-grc-optimiser.jpg) |
+
+## How it is built
 
 ```
-            ┌──────────────────────── exercise_run_id ────────────────────────┐
-            │                                                                  │
-   CNC 419 GRC ──AssetProfile──▶ CNC 418 RED ──Finding (verified)──▶ CNC 419 GRC
-   (asset criticality,            (plan, exploit,     │  (JSON/SARIF)   (inherent
-    risk register,                verify, chain)      │                 risk ▲)
-    compliance)                                       ▼
-            ▲                               CNC 411 BLUE ──Incident──▶ CNC 419 GRC
-            │                               (detect, explain,  (MTTD/MTTC/MTTR)  (residual
-            └──────── residual risk ▼ + AAR ◀── contain, guardrailed)            risk ▼)
+        API-01 asset criticality                     API-03 verified findings
+  GRC ───────────────────────────► Red ──────────────────────────────────────► GRC
+   ▲                                │  attack traffic tagged with                │ inherent risk goes up
+   │                                │  X-Exercise-Run-ID (API-02)                │
+   │                                ▼                                            ▼
+   │                           Lab targets ──► device and web logs ──► Blue ──► detect, explain, contain
+   │                                                                    │
+   └────────────────────────────────────────────────────────────────────┘
+                 API-04 incidents with MTTD / MTTC / MTTR  →  residual risk recalculated
 ```
 
-Shared contracts live in [`shared/`](shared/README.md); every cross-course record
-is validated at the boundary, and only **verified** findings move risk.
+- **One codebase, three services.** The subsystems only exchange data over REST, even inside one process, so the single-process demo and the four-container deployment run the same code path.
+- **Contracts are frozen JSON Schemas** in `mobius/core/schemas`, checked on every call by a validator written in this repository. Invalid input returns HTTP 422 and nothing is stored.
+- **A finding needs proof.** A real headless browser executes the script and calls back; an out-of-band listener receives the request; the database returns a computed marker; a timing difference passes a statistical test. A guess with no proof is discarded and listed with the reason.
+- **The model cannot cheat.** Features are computed from a view of each event that lists the allowed fields. The exercise tag is not on the list, and a test compares feature vectors with and without the tag.
+- **A language model never decides.** Every AI task has a deterministic fallback. The default provider is a local engine that needs no network; Ollama and Anthropic adapters can be switched on in Admin.
+- **Everything is audited** in an append-only, hash-chained log that the database itself refuses to update or delete.
 
-## Highlights worth defending
+More detail: [architecture](docs/ARCHITECTURE.md), [decision records](docs/adr), [contracts and open questions](docs/CONTRACTS.md), [business canvas](docs/BUSINESS_CANVAS.md).
 
-- **Anti-hallucination by construction (Red).** A finding is logged only with a
-  deterministic proof (row-count/timing deltas, object-access delta, canary leak,
-  un-escaped marker). Unprovable claims are rejected.
-- **Safety as the core control (Red).** One HTTP choke point enforces a hard
-  allowlist — loopback-only by default; globally-routable addresses refused
-  unconditionally. Proven by a 7/7 test suite.
-- **Explainability, not just scores (Blue).** A from-scratch logistic regression
-  attaches evidence (top feature contributions) to every decision, and reports a
-  real confusion matrix.
-- **Fail safe (Blue).** Low-confidence / uncorroborated detections are held;
-  high-impact actions on critical assets need human sign-off.
-- **Genuine conflict detection (GRC).** Retention-vs-erasure and
-  localization-vs-transfer conflicts are flagged to a human — never hidden in a
-  confidence score.
-- **Corrected BIA maths (GRC).** `RTO + WRT ≤ MTD`, with `RPO` as an independent
-  data-loss bound — both validated, neither left blank.
+## Run it
 
-## Repository layout
+| Goal | Command |
+|---|---|
+| Console and everything else | `py mobius.py` |
+| Full loop in the terminal | `py mobius.py demo` |
+| Fault-injection suite | `py mobius.py chaos` |
+| All tests | `py mobius.py test` |
+| A different "unseen" lab build | `py mobius.py serve --variant delta7` |
+| One subsystem alone, from fixtures | `MOBIUS_MODE=standalone py mobius.py serve --service blue` |
+| Docker, one container | `docker compose up --build` |
+| Docker, four containers | `docker compose -f docker-compose.split.yml up --build` |
+| Docker, each subsystem alone | `docker compose -f docker-compose.standalone.yml up --build` |
+| Clear the demo database | `py mobius.py reset` |
+
+Requirements: Python 3.12 and Microsoft Edge or Google Chrome (used headless to prove script execution). On Linux and macOS use `python3` in place of `py`.
+
+Demo personas (Red operator, SOC analyst, CISO, administrator, auditor) sign in with one click on the first page. Their details are in `mobius/data/demo_users.json`.
+
+## Documents
+
+Plain-language PDFs are in [`docs/pdf`](docs/pdf):
+
+| File | For |
+|---|---|
+| `Mobius-1-Platform-Guide` | What Mobius is, how to run it, and a click-by-click demo script |
+| `Mobius-2-Red-Team-CNC418-Explained` | The Red subsystem explained step by step, with likely questions and answers |
+| `Mobius-3-Blue-Team-CNC411-Explained` | The Blue subsystem, same format |
+| `Mobius-4-GRC-CNC419-Explained` | The GRC subsystem, same format |
+| `Mobius-5-Defence-Questions-and-Traceability` | Cross-cutting question bank, SRS traceability for all 59 features, rubric map, business canvas |
+| `Mobius-6-Video-Scripts` | Narration scripts for the three demo videos and the joint purple demo |
+| `Report-CNC418-Red`, `Report-CNC411-Blue`, `Report-CNC419-GRC` | The three technical reports |
+
+Rebuild them with `py tools/build_docs.py`.
+
+## Repository map
 
 ```
-uni/
-├── shared/            cross-course data contracts (schemas + stdlib models + validation)
-├── cnc418-redteam/    AI red-team agent (allowlist, verifiers, chains, JSON/SARIF)
-├── cnc411-blueteam/   SIEM/SOAR pipeline (normalise, ML+XAI, correlate, contain, KPIs)
-├── cnc419-grc/        GRC platform (RAG ingest, mapping, ISRM, optimiser, BIA, API)
-├── integration/       end-to-end Purple Team scenario + compose + bonus evidence
-└── docs/paperwork/    submission templates (Step 1/2/3)
+mobius.py                 command line entry point
+mobius/
+  core/                   store, contracts and schemas, auth, audit, AI router, peer client
+  api/                    HTTP server, router and the route files
+  red/                    transport, recon, payloads, verifiers, chain planner, agent, SARIF
+  blue/                   parsers, features, model, rules, SOAR, engine
+  grc/                    knowledge base, PDF reader, ingestion, mapping, risk, treatment, resilience, governance
+  purple/                 closed loop, evasion round, chaos suite, FinOps
+  lab/                    vulnerable shop, chatbot, mobile API, perimeter, device simulators, log simulator
+  web/                    the console (plain JavaScript and CSS)
+  data/ fixtures/         synthetic company, demo users, SRS traceability, sample regulation, standalone fixtures
+tests/                    143 tests
+tools/                    smoke tests, fixture generator, PDF builder
+docs/                     architecture, decision records, PDFs, screenshots
 ```
 
-## Run the tests
+## Honest limits
 
-```bash
-python cnc418-redteam/tests/test_allowlist.py
-python cnc418-redteam/tests/test_verify_against_mock.py
-python cnc418-redteam/tests/test_report_schema.py
-python cnc411-blueteam/tests/test_detection_metrics.py
-python cnc419-grc/tests/test_bia.py
-python cnc419-grc/tests/test_mapping.py
-python cnc419-grc/tests/test_api.py
-python shared/contracts/examples/run_examples.py
-```
+- The lab is a simulation. Firewalls, switches, hosts and Active Directory are small programs that accept the same commands and write the same log formats as the real products; no real device was used.
+- The behaviour model is trained on logs from the lab's own simulator. The numbers describe this lab, not a production network.
+- The default "language model" is a deterministic local engine. The Ollama and Anthropic adapters are implemented with fallback, but were not run against live services during development.
+- Regulation texts in the knowledge base are short summaries written for this project, with clause numbers kept. They are not the official texts and are not legal advice.
+- Red is locked to loopback and one lab subnet in code. It is a teaching tool for an authorised lab, not a scanner for other networks.
+- Docker was verified in GitHub Actions, not on the development laptop.
 
-## Scope & ethics
+## Credits
 
-Academic capstone, **lab-only**. All offensive activity is confined to localhost /
-approved private lab subnets by a hard-coded allowlist; targets are intentionally
-vulnerable training apps (OWASP Juice Shop, a bundled mock). Blue containment is
-simulated; GRC uses synthetic data. Do not point any of this at systems you do not
-own or have written authorisation to test.
-
-## Submission paperwork
-
-Templates for the three due documents (individual background, team contract,
-proposal) are in [`docs/paperwork/`](docs/paperwork/README.md), and the three
-8–10 page **technical reports** (one per course) are in
-[`docs/reports/`](docs/reports/README.md) — only identity fields need completing.
-
-**Defending it:** [`docs/DEFENSE_GUIDE.md`](docs/DEFENSE_GUIDE.md) — the pitch, a
-live-demo runbook, the design decisions to defend, and a TA Q&A bank with ready
-answers.
+Built by **lumidren**. All organisations, people, assets and incidents in the lab are fictional.

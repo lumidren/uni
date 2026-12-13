@@ -1,0 +1,21 @@
+MASTER SERVICE LEVEL AGREEMENT
+CloudNile Hosting (a fictional provider) and Meridian Delta Bank (a fictional customer)
+Synthetic teaching document. Not a real contract.
+
+1. Availability
+CloudNile will use commercially reasonable efforts to make the Hosting Service available 99.5% of the time.
+Availability excludes scheduled maintenance and any cause beyond its reasonable control, including but not limited to network failures.
+
+2. Support and incident handling
+CloudNile aims to respond to Severity 1 incidents promptly.
+CloudNile will inform the Customer of security incidents as soon as reasonably practicable.
+
+3. Backup and recovery
+CloudNile performs backups from time to time and will endeavour to restore Customer data in a timely manner following a failure.
+
+4. Service credits
+If CloudNile fails to meet the availability target, the Customer may request a service credit of 5% of the monthly fee.
+Service credits shall not exceed 10% of the monthly fee and are the sole and exclusive remedy for any failure.
+
+5. Changes
+CloudNile reserves the right to modify the Service at its sole discretion.

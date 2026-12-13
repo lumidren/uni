@@ -1,0 +1,363 @@
+<!-- file: Mobius-7-Code-and-Architecture-Explainer | title: Mobius Code and Architecture Explainer | subtitle: Every folder and file, how the parts fit together, the key code with comments, and how to test it live -->
+
+<h1>1. How to read this document</h1>
+<p>This document explains the whole Mobius codebase. It is written so that you can open any file during the oral defence and say what it does and why.</p>
+<ul>
+<li>Sections 2 to 4 give the big picture: the architecture, what happens when the program starts, and what happens to one request.</li>
+<li>Sections 5 to 12 go through every folder. Each one has a table of its files and the most important code.</li>
+<li>Section 13 explains the tests. Section 14 is a live test plan you can follow with the program running.</li>
+</ul>
+<p>The code boxes are not retyped. The build script copies them from the repository each time this PDF is built, and the grey bar above each box gives the file and line numbers, so you can find the same lines in your editor.</p>
+<p class="small">The Red subsystem and the lab targets are described here by their structure and their safety controls. This document does not walk through attack techniques.</p>
+
+<h1>2. The big picture</h1>
+{{FIG:architecture|Figure 1. One console, one API gateway, three engines that exchange data only through four contracts, and an isolated lab.}}
+<h2>2.1 The idea in four sentences</h2>
+<ol>
+<li><b>GRC</b> publishes which assets matter most (API-01).</li>
+<li><b>Red</b> runs an exercise against the most critical lab target and reports only what it can prove (API-03). Its traffic carries an exercise tag (API-02).</li>
+<li><b>Blue</b> reads the lab's logs, detects the activity, explains each alert, and contains it safely. It reports incidents and timing (API-04).</li>
+<li><b>GRC</b> raises risk when Red proves something and lowers it when Blue responds.</li>
+</ol>
+<h2>2.2 Folders</h2>
+<table>
+<tr><th>Folder</th><th>Role</th><th>Layer</th></tr>
+<tr><td class="mono">mobius.py</td><td>The command line: serve, demo, chaos, test, fixtures, reset</td><td>entry point</td></tr>
+<tr><td class="mono">mobius/config.py, app.py, platform.py</td><td>Settings, the application object, and the function that assembles everything</td><td>all</td></tr>
+<tr><td class="mono">mobius/core</td><td>Shared services: storage, contracts, identity, audit, AI router, peer client, text index</td><td>3 and 5</td></tr>
+<tr><td class="mono">mobius/api</td><td>The HTTP server, the router, and one route file per workspace</td><td>5</td></tr>
+<tr><td class="mono">mobius/red</td><td>The Red engine (CNC 418)</td><td>2 and 4</td></tr>
+<tr><td class="mono">mobius/blue</td><td>The Blue engine (CNC 411)</td><td>2 and 4</td></tr>
+<tr><td class="mono">mobius/grc</td><td>The GRC engine (CNC 419)</td><td>2 and 4</td></tr>
+<tr><td class="mono">mobius/purple</td><td>The closed loop, evasion round, chaos suite, quality gates, FinOps</td><td>2</td></tr>
+<tr><td class="mono">mobius/lab</td><td>The isolated practice environment: targets, simulated devices, log generator</td><td>outside the platform</td></tr>
+<tr><td class="mono">mobius/web</td><td>The browser console: plain JavaScript modules and one stylesheet</td><td>1</td></tr>
+<tr><td class="mono">mobius/data, fixtures</td><td>The fictional company, demo users, SRS traceability, sample regulation, standalone fixtures</td><td>data</td></tr>
+<tr><td class="mono">tests, tools</td><td>145 tests; smoke tests, fixture generator, PDF and screenshot builders</td><td>quality</td></tr>
+</table>
+<h2>2.3 Three design rules that explain most of the code</h2>
+<div class="box">
+<p><b>Rule 1. Engines never share memory.</b> Red, Blue and GRC exchange data only by calling each other's REST endpoints, even inside one process. That is why the single-process demo and the four-container deployment behave the same.</p>
+<p><b>Rule 2. A language model may explain, never decide.</b> Proof of a finding, risk arithmetic, BIA arithmetic and approvals are ordinary code. Every AI task has a deterministic fallback.</p>
+<p><b>Rule 3. Standard library only.</b> No package is installed. Anything the platform needs (HTTP server, schema validator, token signing, the model, text retrieval, PDF reading) is in the repository.</p>
+</div>
+
+<h1 class="newpage">3. What happens when you type "py mobius.py"</h1>
+<ol>
+<li><span class="mono">mobius.py</span> reads the command (default: <span class="mono">serve</span>) and calls <span class="mono">build_app()</span>.</li>
+<li><span class="mono">build_app()</span> creates the <span class="mono">App</span> object. The App opens the SQLite file, creates the audit log, the identity service, the AI router and the three peer clients, and loads the fictional company if the database is new.</li>
+<li>It creates only the engines this process should serve, and registers their routes.</li>
+<li>It starts the HTTP server on port 8418.</li>
+<li>It starts the lab (targets on 8431 to 8434).</li>
+<li>Blue pulls asset profiles from GRC over API-01, trains its model if none is stored, and starts the UDP syslog collector. Red starts its callback listener.</li>
+</ol>
+{{CODE:mobius/platform.py#build_app}}
+<p><b>Reading the code.</b> <span class="mono">s.serves("grc")</span> is true when the service is "all" or "grc". This one setting is how the same code becomes one container or four. The last lines handle Standalone Mode: a lone Red or Blue starts the lab itself, and a lone GRC replays recorded peer data.</p>
+
+<h2>Settings</h2>
+<p>Every setting is an environment variable that starts with <span class="mono">MOBIUS_</span>, read once in <span class="mono">mobius/config.py</span>. The important ones:</p>
+<table>
+<tr><th>Variable</th><th>Default</th><th>Meaning</th></tr>
+<tr><td class="mono">MOBIUS_SERVICE</td><td>all</td><td>all, grc, red, blue or lab</td></tr>
+<tr><td class="mono">MOBIUS_MODE</td><td>integrated</td><td>integrated (live HTTP between engines) or standalone (fixtures)</td></tr>
+<tr><td class="mono">MOBIUS_PORT</td><td>8418</td><td>Console and API port</td></tr>
+<tr><td class="mono">MOBIUS_GRC_URL, _RED_URL, _BLUE_URL</td><td>this process</td><td>Where each peer lives (used by the split deployment)</td></tr>
+<tr><td class="mono">MOBIUS_SECRET</td><td>generated</td><td>Signing key shared by every container (single sign-on)</td></tr>
+<tr><td class="mono">MOBIUS_LAB_VARIANT</td><td>alpha</td><td>Which layout of the lab targets to build</td></tr>
+<tr><td class="mono">MOBIUS_LLM_PROVIDER</td><td>local</td><td>local, ollama or anthropic</td></tr>
+<tr><td class="mono">MOBIUS_DATA</td><td>data/runtime</td><td>Where the database file is kept</td></tr>
+</table>
+
+<h1>4. The life of one request</h1>
+<p>Every call to <span class="mono">/api/v1/...</span> goes through the same eight steps in <span class="mono">mobius/api/server.py</span> (function <span class="mono">make_handler</span>):</p>
+<ol>
+<li><b>Route match.</b> The router finds the handler for the method and path. Unknown path: 404.</li>
+<li><b>Chaos switch.</b> If a test has declared this service "down", answer 503. This is how outages are simulated.</li>
+<li><b>Authentication.</b> Read the Bearer token and check its signature and expiry. Missing or bad: 401.</li>
+<li><b>Role check.</b> Each route names the permission it needs. If the role lacks it: 403.</li>
+<li><b>Body.</b> Parse JSON. Malformed: 422.</li>
+<li><b>Handler.</b> The route function runs and may raise <span class="mono">ApiError</span> (for example 422 with a list of schema problems).</li>
+<li><b>Audit.</b> State-changing routes write an audit entry with the actor, role, action and target.</li>
+<li><b>Latency.</b> The duration is recorded per service for the Admin page.</li>
+</ol>
+<p>A route is registered in one line. This one says: POST, this path, this function, needs permission <span class="mono">api.peer</span>, belongs to service grc, is audited:</p>
+<pre>r.post("/api/v1/incidents", post_incidents, "api.peer", "grc", audit=True)</pre>
+<p>The same server also sends the console files from <span class="mono">mobius/web</span>, with a Content-Security-Policy header.</p>
+
+<h1 class="newpage">5. mobius/core: the shared services</h1>
+{{FILES:mobius/core}}
+
+<h2>5.1 ids.py: identifiers and time</h2>
+<p>Every record uses a UUID. Asset IDs are UUID version 5 of the host name, so they are the same on every install. Every timestamp is UTC with milliseconds and a trailing Z. One exercise has one run ID:</p>
+{{CODE:mobius/core/ids.py#new_run_id}}
+
+<h2>5.2 contracts.py: the frozen schemas</h2>
+<p>The four schema files in <span class="mono">mobius/core/schemas</span> define an asset profile, a finding, an incident and an event. <span class="mono">validate()</span> is a small JSON-Schema checker written for this project. On top of the schema, a finding must carry proof:</p>
+{{CODE:mobius/core/contracts.py#validate_finding}}
+<p><b>Why it matters.</b> This is the second lock on the "no unproven findings" rule. Even if a client skipped Red's own gate, GRC would answer 422 and store nothing.</p>
+
+<h2>5.3 store.py: one SQLite file</h2>
+<p>Five tables: <span class="mono">docs</span> (every business record as a JSON document, keyed by kind and id), <span class="mono">events</span> (telemetry), <span class="mono">audit</span>, <span class="mono">seen</span> (idempotency keys), <span class="mono">outbox</span> (calls waiting for a peer), plus <span class="mono">meter</span> for AI usage. Idempotency is three outcomes:</p>
+{{CODE:mobius/core/store.py#Store.seen_before}}
+<p>"new" stores the delivery, "duplicate" is ignored with HTTP 200, "conflict" (same key, different content) is HTTP 409.</p>
+
+<h2>5.4 audit.py: a log that shows tampering</h2>
+{{CODE:mobius/core/audit.py#AuditLog.record}}
+{{CODE:mobius/core/audit.py#AuditLog.verify}}
+<p><b>Reading the code.</b> Each entry's hash is computed from its own fields and the hash of the entry before it. Changing or removing any old row makes every later hash wrong, and <span class="mono">verify()</span> reports the first broken row. The database also has triggers that refuse UPDATE and DELETE on this table.</p>
+
+<h2>5.5 auth.py: identity and roles</h2>
+<p>Passwords are stored as salted PBKDF2 hashes. Signing in returns a token signed with HMAC-SHA256. Every container shares the signing secret, so one token works everywhere: that is the single sign-on simulation. The role check is one line:</p>
+{{CODE:mobius/core/auth.py#can}}
+<table>
+<tr><th>Role</th><th>May do</th><th>May not do</th></tr>
+<tr><td>red_operator</td><td>Launch exercises, read findings</td><td>Approve containment, sign risk decisions</td></tr>
+<tr><td>soc_analyst</td><td>Operate Blue, approve or deny containment</td><td>Launch exercises, sign risk decisions</td></tr>
+<tr><td>ciso</td><td>Edit GRC, sign decisions, run the closed loop</td><td>Launch a Red campaign directly</td></tr>
+<tr><td>admin</td><td>Manage users, AI routing, deployment, chaos tests</td><td>Attack, approve, sign</td></tr>
+<tr><td>auditor</td><td>Read everything</td><td>Change anything</td></tr>
+<tr><td>service</td><td>Call the peer contracts (API-03, API-04)</td><td>Use the workspaces</td></tr>
+</table>
+
+<h2>5.6 llm.py: the AI router</h2>
+<p>Every AI task is described by <b>facts</b> (a dictionary computed by ordinary code) and a <b>local</b> function that turns the facts into text. A provider may rewrite the text; if it fails, the local text is used.</p>
+{{CODE:mobius/core/llm.py#AIRouter.narrate}}
+<p><b>Reading the code.</b> The order is: decide the route for this task; if a budget is used up, answer with the local text; if the route is local, answer with the local text; otherwise call the provider (identifiers are scrubbed first for any provider outside this machine), and on any error fall back to the local text and queue a retry. Every path records tokens in the meter. A task marked sensitive is always routed locally, whatever the setting.</p>
+
+<h2>5.7 peers.py: how the engines reach each other</h2>
+{{CODE:mobius/core/peers.py#Peers.asset_profiles}}
+<p><b>Three behaviours in one function.</b> Standalone: answer from the fixture file. Integrated and GRC is up: call it, and remember the answer. Integrated and GRC is down: use the remembered copy and mark it stale. Sending works the same way in reverse: a delivery that cannot reach GRC goes to the outbox and is replayed later.</p>
+
+<h2>5.8 textindex.py</h2>
+<p>A small TF-IDF index: it turns each text into word weights and ranks texts by cosine similarity to a question. Blue uses it to find the closest ATT&amp;CK technique descriptions. GRC uses it to find the clauses that answer a question. It is the "retrieval" half of retrieval-augmented generation.</p>
+
+<h1 class="newpage">6. mobius/api: the gateway and the contracts</h1>
+{{FILES:mobius/api}}
+<p><span class="mono">routes_bridge.py</span> is the integration contract itself: API-01, API-03 and API-04 live there. This is the handler for an incident update from Blue:</p>
+{{CODE:mobius/api/routes_bridge.py#register.post_incidents}}
+<p><b>Reading the code, line by line.</b></p>
+<ol>
+<li>Validate against the schema and check that the asset exists. Problems: 422, nothing stored.</li>
+<li>Build an idempotency key from the incident ID and its sequence number. Conflict: 409. Duplicate: 200 and stop.</li>
+<li>Load the current copy. If its sequence is higher, this update arrived late.</li>
+<li>Merge (the highest sequence wins, timeline fields are combined) and store.</li>
+<li>Tell the GRC engine, which recalculates residual risk. The answer returned to Blue includes the risk change.</li>
+</ol>
+
+<h1>7. mobius/lab: the isolated practice environment</h1>
+{{FILES:mobius/lab}}
+<p>The lab is not part of the platform. It is the fictional bank's environment that the platform works against, and it exists only on loopback or on the private Docker network.</p>
+<ul>
+<li><b>Targets.</b> Three small web applications that are weak on purpose, for training: a payments portal, a support chatbot and a mobile banking API. They are never exposed beyond the lab.</li>
+<li><b>Perimeter.</b> <span class="mono">base.py</span> puts a simulated edge firewall and a web application firewall in front of the targets. It keeps a block list, virtual-patch rules and a rate limit, and it writes FortiGate-format and nginx-format logs.</li>
+<li><b>Devices.</b> <span class="mono">devices.py</span> simulates the things Blue's response talks to: a FortiGate REST API, a Cisco command line, Linux and Windows host agents, and Active Directory. They keep state, so you can see what was blocked or isolated.</li>
+<li><b>Log generator.</b> <span class="mono">logsim.py</span> writes realistic log lines in each vendor's format for eight kinds of suspicious activity and seven kinds of normal activity. Blue trains and tests on these.</li>
+<li><b>Variants.</b> <span class="mono">variants.py</span> rebuilds the targets with different page names and parameter names from a seed word. That gives a target layout nobody has seen before for the live demo.</li>
+<li><b>Runtime.</b> <span class="mono">runtime.py</span> starts everything and ships the lab's logs to Blue's telemetry endpoint.</li>
+</ul>
+
+<h1 class="newpage">8. mobius/red: the Red engine (CNC 418)</h1>
+{{FILES:mobius/red}}
+<h2>8.1 The pipeline</h2>
+<ol>
+<li><span class="mono">agent.py</span> asks GRC for asset profiles and ranks the in-scope targets.</li>
+<li><span class="mono">transport.py</span> is the only code that sends traffic. It enforces the scope, the step budget, duplicate suppression and the rate limit, and adds the exercise tags.</li>
+<li><span class="mono">recon.py</span> maps the target. <span class="mono">context.py</span> studies how the target handles input.</li>
+<li>The four <span class="mono">modules_*.py</span> files raise hypotheses for their area (web, business logic, LLM, mobile API).</li>
+<li><span class="mono">verify.py</span> tests each hypothesis and returns evidence or no evidence. The gate decides.</li>
+<li><span class="mono">memory.py</span> remembers what was learned in a compact form. <span class="mono">chain.py</span> combines proven results into multi-step paths and proves the whole path.</li>
+<li><span class="mono">report.py</span> computes the CVSS score, builds the finding and writes SARIF. The finding is delivered to GRC.</li>
+</ol>
+<h2>8.2 Ranking targets from GRC data</h2>
+{{CODE:mobius/red/agent.py#rank_targets}}
+<p>The score is <span class="mono">(5 - tier) x 25 + 5 x regulated standards + 3 x data classes</span>, and the reason is stored next to it so the console can show why a target is first.</p>
+<h2>8.3 Safety control 1: the allowlist</h2>
+{{CODE:mobius/red/allowlist.py#ALLOWED_NETWORKS}}
+{{CODE:mobius/red/allowlist.py#ip_allowed}}
+<p>The allowed networks are a constant. The check is made on the resolved IP address before a connection is opened, on every request and every redirect. No setting or API can add a network. This is what keeps the Red engine inside the lab.</p>
+<h2>8.4 Safety control 2: the proof gate</h2>
+{{CODE:mobius/red/verify.py#Gate}}
+<p><b>Reading the code.</b> <span class="mono">decide()</span> is the only place that accepts a hypothesis, and it accepts only when a verifier returned evidence. Everything else goes to the discarded list with the reason. <span class="mono">unverified_exported</span> is always 0 because there is no code path that exports without passing here. In the agent, the decision is stored against the hypothesis object itself, so a decision can never be inherited by a different hypothesis.</p>
+
+<h1 class="newpage">9. mobius/blue: the Blue engine (CNC 411)</h1>
+{{FILES:mobius/blue}}
+<h2>9.1 Pipeline</h2>
+<pre>raw line -> normalize.py (5 parsers) -> canonical event -> store
+events of one entity, last 300 s -> features.py (22 numbers) -> rules.py (10 rules) + ml.py (model + novelty)
+-> engine.py raises an incident with its explanation -> soar.py decides and acts -> update sent to GRC</pre>
+<h2>9.2 The no-cheating rule in code</h2>
+{{CODE:mobius/blue/features.py#ml_view}}
+<p>The model and the rules only ever receive this view. <span class="mono">ML_ALLOWED_FIELDS</span> is a fixed list, and the exercise labels and the raw log line are not in it. So Red's exercise tag cannot become a feature.</p>
+<h2>9.3 The rule catalogue</h2>
+{{CODE:mobius/blue/rules.py#RULES}}
+<h2>9.4 The explanation</h2>
+{{CODE:mobius/blue/ml.py#Detector.explain}}
+<p><b>Reading the code.</b> Each feature is standardised, multiplied by its weight, and that product is its contribution. For a linear model this is the exact SHAP value. The contributions plus the bias add up to the raw score, and the sigmoid turns the raw score into a number between 0 and 1.</p>
+<h2>9.5 When the model is not sure</h2>
+{{CODE:mobius/blue/ml.py#Detector.uncertainty}}
+<h2>9.6 The response decision</h2>
+{{CODE:mobius/blue/soar.py#Soar.guardrail}}
+{{CODE:mobius/blue/soar.py#Soar.decide}}
+<p><b>Order matters.</b> Protected target: blocked. Uncertain detection: escalate. Too many automatic actions in ten minutes: approval. Tier 1 or 2 asset: approval. Confidence below the threshold: approval. Only then: automatic.</p>
+
+<h1 class="newpage">10. mobius/grc: the GRC engine (CNC 419)</h1>
+{{FILES:mobius/grc}}
+<h2>10.1 Comparing two clauses</h2>
+{{CODE:mobius/grc/mapping.py#relate}}
+<p><b>Reading the code.</b> Two clauses relate only if they share a control objective. Then scope and measurable parameters are compared. A measurable difference makes them Partially Overlapping; identical scope and nothing extra makes them Equivalent; different scope makes them Overlapping. The rationale text is built from these facts.</p>
+<h2>10.2 Risk arithmetic</h2>
+{{CODE:mobius/grc/risk.py#iso27005}}
+{{CODE:mobius/grc/risk.py#combine}}
+{{CODE:mobius/grc/risk.py#money}}
+<p>The other five methodologies (NIST SP 800-30, OCTAVE Allegro, CRAMM, MEHARI, EBIOS) are functions with the same signature in the same file. <span class="mono">combine()</span> is why two 50% controls give 75%, not 100%.</p>
+<h2>10.3 The BIA rule</h2>
+{{CODE:mobius/grc/resilience.py#validate_bia}}
+<h2>10.4 The budget optimiser</h2>
+{{CODE:mobius/grc/treatment.py#optimise}}
+<p><b>Reading the code.</b> The inner function tries each safeguard twice: included and excluded. Before going deeper it computes the best result this branch could still reach; if that cannot beat the best portfolio found so far, the branch is dropped. Because only hopeless branches are dropped, the answer is the true optimum.</p>
+<h2>10.5 The other files</h2>
+<ul>
+<li><span class="mono">knowledge.py</span>: eight frameworks as structured clauses.</li>
+<li><span class="mono">pdftext.py</span> and <span class="mono">ingest.py</span>: read a PDF, split it into clauses, find obligations and numbers.</li>
+<li><span class="mono">controls.py</span>: the organisation's 25 controls and 14 safeguards.</li>
+<li><span class="mono">governance.py</span>: the three-tier policy generator and the AI registry.</li>
+<li><span class="mono">engine.py</span>: ties it together. <span class="mono">on_finding()</span> raises inherent risk, <span class="mono">on_incident()</span> lowers residual risk and drafts the after-action review.</li>
+</ul>
+
+<h1 class="newpage">11. mobius/purple: the closed loop</h1>
+{{FILES:mobius/purple}}
+<p>This is the function behind the "Run the closed loop" button. Read it as a script of the whole platform:</p>
+{{CODE:mobius/purple/loop.py#PurpleEngine._loop}}
+<p>The same file holds the evasion round (three exercises with Blue adapting in between), the chaos suite (thirteen fault-injection tests), the eight AI quality gates and the FinOps figures.</p>
+
+<h1>12. mobius/web: the console</h1>
+<table>
+<tr><th>File</th><th>What it is</th></tr>
+<tr><td class="mono">index.html</td><td>The empty shell: sidebar, top bar, main area</td></tr>
+<tr><td class="mono">css/app.css</td><td>The whole design system: dark and light themes as CSS variables</td></tr>
+<tr><td class="mono">js/core.js</td><td>Helpers: <span class="mono">h()</span> builds elements, <span class="mono">api</span> calls the server, plus card, table, tabs, badge, drawer, job log</td></tr>
+<tr><td class="mono">js/charts.js</td><td>Inline SVG and CSS charts: line chart, bars, confusion matrix, loop schematic, risk meter, risk matrix</td></tr>
+<tr><td class="mono">js/main.js</td><td>Sign-in page, routing, the shell, and Mission control</td></tr>
+<tr><td class="mono">js/views/*.js</td><td>One file per workspace: red, blue, grc, purple, admin</td></tr>
+</table>
+<p>There is no framework and no build step. The browser runs the files exactly as they are in the repository. Text from the server is always inserted as text, never as HTML.</p>
+<p><b>Routing.</b> The part of the address after <span class="mono">#</span> chooses the page. <span class="mono">main.js</span> keeps a list of routes; each has a permission, and the sidebar shows only the routes the signed-in role may open.</p>
+<p><b>Deep links.</b> Any page, tab and theme can be opened by address, for example:</p>
+<pre>http://127.0.0.1:8418/?demo=ciso&amp;theme=light#/grc?tab=risk</pre>
+{{FIG:02-mission-control|Figure 2. Mission control. The schematic is drawn by loopDiagram() in charts.js, the meter by gauge().}}
+
+<h1 class="newpage">13. The tests</h1>
+<table>
+<tr><th>File</th><th class="n">Tests</th><th>What it proves</th></tr>
+<tr><td class="mono">tests/test_core.py</td><td class="n">24</td><td>Contracts, HTTP 422 and 409, idempotency, role separation, audit tampering, AI fallback</td></tr>
+<tr><td class="mono">tests/test_red.py</td><td class="n">29</td><td>Allowlist, budgets, proof gate, scoring, SARIF, and real exercises against the lab</td></tr>
+<tr><td class="mono">tests/test_blue.py</td><td class="n">27</td><td>Parsers, no-cheating rule, each rule, model metrics, explanations, drift, guardrails, approval</td></tr>
+<tr><td class="mono">tests/test_grc.py</td><td class="n">42</td><td>Ingestion, mapping, conflicts, six methods, optimiser against brute force, BIA, sign-off</td></tr>
+<tr><td class="mono">tests/test_purple.py</td><td class="n">16</td><td>Closed loop, trace, chaos suite, quality gates, FinOps, evasion round</td></tr>
+<tr><td class="mono">tests/test_standalone.py</td><td class="n">7</td><td>Each subsystem alone, from fixtures</td></tr>
+</table>
+<p><span class="mono">tests/helpers.py</span> starts a private copy of the platform for each test file: free ports, a temporary database, its own lab. Tests never touch your demo data.</p>
+<pre>py mobius.py test          all 145 tests, about three minutes
+py mobius.py test -v       the same, with one line per test
+py -m unittest discover -s tests -p "test_grc.py"      one file only</pre>
+<p>On GitHub, every push runs the tests on Linux and Windows, a secret scan, and three Docker layouts with a smoke test each.</p>
+
+<h1 class="newpage">14. How to test it live</h1>
+<p>Follow these in order with the program running. Each step says what you should see. Commands are for Windows PowerShell.</p>
+
+<h2>Test 0. Start clean</h2>
+<pre>py mobius.py reset
+py mobius.py</pre>
+<p><b>Expect:</b> a line starting with <span class="mono">Console</span> and the address. Open <span class="mono">http://127.0.0.1:8418</span>. The sign-in page shows "console online", the mode, and the four lab targets.</p>
+
+<h2>Test 1. Identity and roles</h2>
+<ol>
+<li>Sign in as <b>Auditor</b>. Open any workspace. <b>Expect:</b> you can read everything and no action button is shown.</li>
+<li>Sign out. Sign in as <b>Red Team Operator</b>. <b>Expect:</b> the sidebar shows only Mission control, Purple and Red.</li>
+<li>In PowerShell, prove that the server checks roles, not just the screen:</li>
+</ol>
+<pre>$b = "http://127.0.0.1:8418/api/v1"
+$t = (Invoke-RestMethod -Method Post -Uri "$b/auth/demo-login" -ContentType "application/json" -Body '{"username":"ciso"}').token
+$h = @{ Authorization = "Bearer $t" }
+Invoke-RestMethod -Uri "$b/assets/profile" -Headers $h | ConvertTo-Json -Depth 3     # 200: the CISO may read assets (API-01)
+Invoke-WebRequest -Uri "$b/assets/profile" -SkipHttpErrorCheck                          # 401: no token
+Invoke-WebRequest -Method Post -Uri "$b/findings" -Headers $h -ContentType "application/json" -Body '{"x":1}' -SkipHttpErrorCheck   # 403: only a service account may post findings</pre>
+<p class="small">On Windows PowerShell 5.1 there is no <span class="mono">-SkipHttpErrorCheck</span>; the command prints the error with the same status code instead.</p>
+
+<h2>Test 2. The closed loop</h2>
+<ol>
+<li>Sign in as <b>CISO</b>. On Mission control click <b>Run the closed loop</b>.</li>
+<li><b>Expect while it runs:</b> the wires of the loop schematic turn into moving dashes, the active stage gets a blinking lamp, and the log prints STEP 1 to STEP 7.</li>
+<li><b>Expect at the end (about 45 seconds):</b> about 25 verified findings and 0 unverified; 3 or 4 incidents; the risk meter near 21.5 with "before 21.7, Red proved it about 34, Blue responded 21.5"; "attacker after containment: blocked".</li>
+<li>Click <b>Open trace timeline</b>. <b>Expect:</b> about 106 entries and a filter chip for every stage from Asset to After-action review.</li>
+</ol>
+
+<h2>Test 3. Red workspace</h2>
+<ol>
+<li>Tab <b>Findings and chains</b>: the "unverified exported" figure is 0, and every row has a proof method.</li>
+<li>Tab <b>Proof gate</b>: discarded hypotheses are listed with a reason.</li>
+<li>Tab <b>Guardrails</b> (as Red Team Operator): click <b>Test this URL</b>. <b>Expect:</b> REFUSED, "outside the lab allowlist".</li>
+<li>Click <b>Download SARIF 2.1.0</b>. <b>Expect:</b> a JSON file that starts with <span class="mono">"version": "2.1.0"</span>.</li>
+</ol>
+
+<h2>Test 4. Blue workspace</h2>
+<ol>
+<li>Sign in as <b>SOC Analyst</b>. Tab <b>Simulator</b>: click <b>Kerberoasting</b>, then <b>Password spraying</b>.</li>
+<li>Tab <b>Incidents</b>. <b>Expect:</b> the workstation incident is "auto contained" (Tier 3). The domain-controller incident is "pending approval" (Tier 1).</li>
+<li>Open the pending one. <b>Expect:</b> the rule sentence, the contribution bars, the evidence with raw log lines. Type a note and click <b>Approve and execute</b>. <b>Expect:</b> "contained" and a time to contain.</li>
+<li>Tab <b>SOAR and guardrails</b>. <b>Expect:</b> the command log shows the vendor commands that ran, and the device state shows the disabled account.</li>
+<li>Tab <b>Simulator</b>: click <b>Attack that spoofs the gateway address</b>. <b>Expect</b> in Incidents: "blocked by guardrail".</li>
+<li>Choose variant <b>stealth</b> and click <b>Kerberoasting</b>. <b>Expect:</b> an incident marked low confidence, escalated, with no action taken.</li>
+<li>Tab <b>Detection and model</b>. <b>Expect:</b> TP 228, FN 9, FP 1, TN 195. Move the threshold: precision and recall change.</li>
+</ol>
+
+<h2>Test 5. GRC workspace</h2>
+<ol>
+<li>Sign in as <b>CISO</b>. Tab <b>Regulations</b>: click <b>Use the bundled sample circular (PDF)</b>. <b>Expect:</b> 10 clauses with page numbers, and new gaps.</li>
+<li>Tab <b>Conflicts</b>. <b>Expect:</b> pairs of clauses side by side, status "pending legal review".</li>
+<li>Tab <b>Risk register</b>: change the methodology. <b>Expect:</b> every score changes. Open a risk with Red evidence: the formula and the findings are shown.</li>
+<li>Tab <b>Treatment and sign-off</b>: click <b>Find the best portfolio</b> with 250000. <b>Expect:</b> risk removed $3,916,023, cost $242,000, return 15.18x, 263 of 16,384 combinations examined.</li>
+<li>Tab <b>Resilience</b>: in "Change BIA values" enter RTO 120, WRT 60, MTD 100. <b>Expect:</b> rejected, "120 + 60 = 180" exceeds 100.</li>
+</ol>
+
+<h2>Test 6. Integrity and resilience</h2>
+<ol>
+<li>Sign in as <b>Platform Administrator</b>. Open Purple loop and trace, tab <b>Chaos and resilience</b>. Click <b>Run all fault-injection tests</b>. <b>Expect:</b> 13 of 13 passed, each with "expected" and "observed".</li>
+<li>Admin, tab <b>Audit log</b>: click <b>Re-verify the chain</b>. <b>Expect:</b> the chain is reported as valid, with the number of entries.</li>
+<li>The same from PowerShell:</li>
+</ol>
+<pre>$t = (Invoke-RestMethod -Method Post -Uri "$b/auth/demo-login" -ContentType "application/json" -Body '{"username":"admin"}').token
+Invoke-RestMethod -Uri "$b/admin/audit/verify" -Headers @{ Authorization = "Bearer $t" }
+Invoke-RestMethod -Uri "$b/health"</pre>
+<p>Or the whole suite in a terminal: <span class="mono">py mobius.py chaos</span></p>
+
+<h2>Test 7. An unseen target layout</h2>
+<ol>
+<li>As administrator: Admin, tab <b>System</b>. Type a new word and click <b>Deploy an unseen target layout</b>.</li>
+<li>Sign in as CISO and run the closed loop again. <b>Expect:</b> it still completes with verified findings, although page and parameter names changed.</li>
+</ol>
+
+<h2>Test 8. One subsystem alone (Standalone Mode)</h2>
+<pre>$env:MOBIUS_MODE = "standalone"
+py mobius.py serve --service blue --port 8421</pre>
+<p><b>Expect:</b> <span class="mono">http://127.0.0.1:8421</span> shows only the Blue workspace. The Telemetry tab reports that asset profiles came from the fixture file. The simulator still raises and contains incidents. Close it and run <span class="mono">Remove-Item Env:MOBIUS_MODE</span> before starting the full platform again.</p>
+
+<h2>Test 9. Containers (only where Docker is available)</h2>
+<pre>docker compose -f docker-compose.split.yml up --build -d
+python tools/smoke.py --split
+docker compose -f docker-compose.split.yml down -v</pre>
+<p><b>Expect:</b> every line of the smoke test says PASS, including "API-03: every finding reached the GRC container" and "API-04: the incident with KPIs reached the GRC container". GitHub runs exactly this on every push.</p>
+
+<h2>Looking inside the database</h2>
+<pre>py -c "import sqlite3; c=sqlite3.connect('data/runtime/mobius.db'); print(c.execute('select kind, count(*) from docs group by kind').fetchall())"</pre>
+<p><b>Expect:</b> a list such as asset 17, finding 25, incident 4, risk 28. This shows that everything the console displays is stored, not invented by the page.</p>
+
+<h1>15. If something does not behave as written</h1>
+<table>
+<tr><th>What you see</th><th>Cause and fix</th></tr>
+<tr><td>"Address already in use"</td><td>Another copy is running. Close it, or set <span class="mono">MOBIUS_PORT</span>.</td></tr>
+<tr><td>Numbers differ from this document</td><td>The loop was run more than once on the same database. Run <span class="mono">py mobius.py reset</span> and start again.</td></tr>
+<tr><td>A button is missing</td><td>The signed-in role lacks that permission (section 5.5).</td></tr>
+<tr><td>The page looks unstyled after an update</td><td>The browser kept old files. Press Ctrl+F5.</td></tr>
+<tr><td>Fewer findings than expected</td><td>Edge or Chrome was not found. Set <span class="mono">MOBIUS_BROWSER</span> to its full path.</td></tr>
+</table>

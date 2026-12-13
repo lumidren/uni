@@ -23,7 +23,7 @@ def free_port(kind=socket.SOCK_STREAM) -> int:
         return s.getsockname()[1]
 
 
-def boot(*, serve: bool = True, lab: bool = True, variant: str = "alpha"):
+def boot(*, serve: bool = True, lab: bool = True, variant: str = "alpha", service: str | None = None, mode: str | None = None):
     """Returns (app, cleanup). Every call gets its own data directory and its own ports."""
     data = tempfile.mkdtemp(prefix="mobius-test-")
     os.environ["MOBIUS_DATA"] = data
@@ -34,6 +34,10 @@ def boot(*, serve: bool = True, lab: bool = True, variant: str = "alpha"):
     os.environ["MOBIUS_SYSLOG_PORT"] = str(free_port(socket.SOCK_DGRAM))
     for name in ("GRC_URL", "RED_URL", "BLUE_URL", "MODE", "SERVICE"):
         os.environ.pop(f"MOBIUS_{name}", None)
+    if service:
+        os.environ["MOBIUS_SERVICE"] = service
+    if mode:
+        os.environ["MOBIUS_MODE"] = mode
     from mobius.platform import build_app
     app = build_app(serve=serve, lab=lab)
 
@@ -43,6 +47,8 @@ def boot(*, serve: bool = True, lab: bool = True, variant: str = "alpha"):
             app.blue.stop_syslog()
         if app.red:
             app.red.oob.stop()
+        os.environ.pop("MOBIUS_SERVICE", None)
+        os.environ.pop("MOBIUS_MODE", None)
         app.store.close()
         shutil.rmtree(data, ignore_errors=True)
 

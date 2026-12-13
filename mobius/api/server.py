@@ -154,12 +154,15 @@ def make_handler(app, router: Router):
             target = (WEB / rel).resolve()
             if not str(target).startswith(str(WEB.resolve())) or not target.is_file():
                 target = WEB / "index.html"          # single-page app fallback
-            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            ctype = {".woff2": "font/woff2"}.get(target.suffix) or mimetypes.guess_type(target.name)[0] or "application/octet-stream"
             if target.suffix in (".js", ".css", ".html", ".svg", ".json"):
                 ctype += "; charset=utf-8"
             csp = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                   "script-src 'self'; frame-ancestors 'none'")
-            self._send(200, target.read_bytes(), ctype, {"Content-Security-Policy": csp})
+                   "font-src 'self'; script-src 'self'; frame-ancestors 'none'")
+            extra = {"Content-Security-Policy": csp}
+            if target.suffix in (".woff2", ".svg"):
+                extra["Cache-Control"] = "public, max-age=31536000, immutable"
+            self._send(200, target.read_bytes(), ctype, extra)
 
         def _user(self) -> dict | None:
             header = self.headers.get("Authorization", "")

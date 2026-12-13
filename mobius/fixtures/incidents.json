@@ -1,0 +1,258 @@
+[
+ {
+  "incident_id": "52dbc5f2-ee0d-471e-8066-db3a97afe307",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "11140403-7e1b-5b52-8001-6aa18627ae90",
+  "title": "Password Spraying from 10.20.30.250",
+  "technique": "T1110.003",
+  "technique_name": "Password Spraying",
+  "tactic": "Credential Access",
+  "severity": "critical",
+  "confidence": 0.9993,
+  "detection_source": "hybrid",
+  "xai": {
+   "summary": "logon failures for 27 different accounts from one source within 300 seconds, at most 1 attempt(s) per account (many accounts, few guesses each)",
+   "reasoning": "Rule match: R-SPRAY-001: logon failures for 27 different accounts from one source within 300 seconds, at most 1 attempt(s) per account (many accounts, few guesses each). The behaviour model scores this window 0.99 out of 1. What pushed the score up: different usernames that failed = 27 (typical 0.238); different services tickets were requested for = 0 (typical 0.312).",
+   "features": [
+    {
+     "name": "auth_fail_distinct_users",
+     "value": 27.0,
+     "contribution": 8.1701,
+     "meaning": "different usernames that failed"
+    },
+    {
+     "name": "auth_fail_ratio",
+     "value": 1.0,
+     "contribution": -1.4809,
+     "meaning": "share of logons that failed"
+    },
+    {
+     "name": "web_signature_hits",
+     "value": 0.0,
+     "contribution": -0.7064,
+     "meaning": "web requests containing injection patterns"
+    },
+    {
+     "name": "kerb_rc4_ratio",
+     "value": 0.0,
+     "contribution": -0.7041,
+     "meaning": "share of tickets using weak RC4 encryption"
+    },
+    {
+     "name": "dns_txt_ratio",
+     "value": 0.0,
+     "contribution": -0.508,
+     "meaning": "share of DNS queries of type TXT"
+    },
+    {
+     "name": "kerb_distinct_services",
+     "value": 0.0,
+     "contribution": 0.395,
+     "meaning": "different services tickets were requested for"
+    }
+   ],
+   "evidence_event_ids": [
+    "42fa0ad7247a0add8dc27fb2",
+    "2d627f7d9c4ed708164a7153",
+    "009814acf6d03bd3258d96fd",
+    "7ecaaaf9cf0102839586f9bd",
+    "6be240b78f0b6a6ebddfca88",
+    "c337788b1783f1a1a3a8b4d4",
+    "095a64696822a4a5e35a28e6",
+    "a282dbdf5a39465a555ec774",
+    "f8d3b54da22c5180ccde2e89",
+    "8084dfa9387720055ee1dd1a",
+    "dd39b4ebf412299ba839b7f5",
+    "ea9ef0bae5b132132b560d7b",
+    "6679a7c5428ea261ad0d1bd5",
+    "e42e3c937f9095bcbc7170a2",
+    "5b1b9e766f5f7c6eb1b11f0d",
+    "7a91037a85c898f04b13e6ae",
+    "61d4b25e2dbf6ea4c9b1c10e",
+    "8de28171b65d5babcc2c7532",
+    "df8cfa9b0b57df833e3d99e4",
+    "9e519eb14ba421ca079da28e",
+    "b3cebf746cf23c8e69337ac2",
+    "67ff7f5d7032235e31bb012d",
+    "9ef2a90dae86e0b76db1727f",
+    "6b0e8868576b817987ae26a9",
+    "3ae496068b9bfc89e4bfdbff",
+    "d9a504861e80e46747408e1e",
+    "baeac6d3299bf5ecbbca8043"
+   ],
+   "rule_ids": [
+    "R-SPRAY-001"
+   ],
+   "uncertain": false
+  },
+  "timeline": {
+   "attack_start_utc": "2026-12-13T14:11:50.796Z",
+   "detected_utc": "2026-12-13T14:12:03.898Z",
+   "contained_utc": null,
+   "recovered_utc": null
+  },
+  "kpi": {
+   "mttd_sec": 13.102,
+   "mttc_sec": null,
+   "mttr_sec": null
+  },
+  "containment": {
+   "status": "pending_approval",
+   "actions": [
+    {
+     "action_id": "2755444e-b294-4a14-9a8b-f93fabf54e62",
+     "intent": "block_ip",
+     "target": "10.20.30.250",
+     "why": "stop the source address at the firewall",
+     "impact": "low",
+     "driver": "Cisco ASA / IOS command line",
+     "vendor": "cisco",
+     "commands": [
+      "configure terminal\nshun 10.20.30.250\naccess-list OUTSIDE_IN line 1 extended deny ip host 10.20.30.250 any\nend\nwrite memory"
+     ],
+     "target_asset": "dc01",
+     "target_tier": 1,
+     "status": "pending_approval",
+     "executed_utc": null,
+     "executed_by": null,
+     "decision": "needs_approval",
+     "decision_reason": "the affected asset dc01 is Tier 1 (critical): a human must approve containment"
+    }
+   ],
+   "virtual_patch": null
+  },
+  "related_finding_ids": [],
+  "status": "open",
+  "sequence": 1,
+  "updated_utc": "2026-12-13T14:12:03.899Z"
+ },
+ {
+  "incident_id": "2e2a3971-41de-4492-8c6d-3b433a1d8948",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "7f6f571c-629f-538e-90d7-f46843b4c290",
+  "title": "Kerberoasting from ws-fin-07",
+  "technique": "T1558.003",
+  "technique_name": "Kerberoasting",
+  "tactic": "Credential Access",
+  "severity": "medium",
+  "confidence": 0.9984,
+  "detection_source": "hybrid",
+  "xai": {
+   "summary": "8 service tickets with RC4 (0x17) encryption for 8 different services within 120 seconds",
+   "reasoning": "Rule match: R-KERB-001: 8 service tickets with RC4 (0x17) encryption for 8 different services within 120 seconds. The behaviour model scores this window 0.97 out of 1. What pushed the score up: share of tickets using weak RC4 encryption = 1 (typical 0.061).",
+   "features": [
+    {
+     "name": "kerb_rc4_ratio",
+     "value": 1.0,
+     "contribution": 10.9192,
+     "meaning": "share of tickets using weak RC4 encryption"
+    },
+    {
+     "name": "kerb_distinct_services",
+     "value": 8.0,
+     "contribution": -2.8026,
+     "meaning": "different services tickets were requested for"
+    },
+    {
+     "name": "kerb_tgs_count",
+     "value": 8.0,
+     "contribution": -2.627,
+     "meaning": "Kerberos service-ticket requests"
+    },
+    {
+     "name": "web_signature_hits",
+     "value": 0.0,
+     "contribution": -0.7064,
+     "meaning": "web requests containing injection patterns"
+    },
+    {
+     "name": "auth_fail_distinct_users",
+     "value": 0.0,
+     "contribution": -0.5591,
+     "meaning": "different usernames that failed"
+    },
+    {
+     "name": "dns_txt_ratio",
+     "value": 0.0,
+     "contribution": -0.508,
+     "meaning": "share of DNS queries of type TXT"
+    }
+   ],
+   "evidence_event_ids": [
+    "883509be109dfe5ba18f4dc3",
+    "407b358af77232761f8c050b",
+    "ea9914043b7330eecd1e5e90",
+    "c94d4b194b3508e0bbb703fa",
+    "33f23b6d84a64a3a46e7010c",
+    "9f039aa3098ab75f9fd879f5",
+    "67c8a40064ee9fa98d262440",
+    "769e872a65187013318832d1"
+   ],
+   "rule_ids": [
+    "R-KERB-001"
+   ],
+   "uncertain": false
+  },
+  "timeline": {
+   "attack_start_utc": "2026-12-13T14:11:53.029Z",
+   "detected_utc": "2026-12-13T14:12:03.825Z",
+   "contained_utc": "2026-12-13T14:12:03.857Z",
+   "recovered_utc": null
+  },
+  "kpi": {
+   "mttd_sec": 10.796,
+   "mttc_sec": 0.032,
+   "mttr_sec": null
+  },
+  "containment": {
+   "status": "auto_contained",
+   "actions": [
+    {
+     "action_id": "6905b6cf-c991-4fcc-8618-bbd3a9134f04",
+     "intent": "isolate_host",
+     "target": "ws-fin-07",
+     "why": "cut the compromised host off from the network",
+     "impact": "high",
+     "driver": "Windows host agent (PowerShell firewall)",
+     "vendor": "microsoft",
+     "commands": [
+      "PS ws-fin-07> Set-NetFirewallProfile -All -DefaultInboundAction Block -DefaultOutboundAction Block"
+     ],
+     "target_asset": "ws-fin-07",
+     "target_tier": 3,
+     "status": "executed",
+     "executed_utc": "2026-12-13T14:12:03.839Z",
+     "executed_by": "mobius-soar",
+     "decision": "auto",
+     "decision_reason": "Tier 3 asset, confidence 1.00 >= 0.85, high-impact action, not protected infrastructure",
+     "automatic": true
+    },
+    {
+     "action_id": "23fca4d1-019c-48a3-b11d-62046c822c79",
+     "intent": "disable_user",
+     "target": "fin.analyst02",
+     "why": "stop further use of the compromised account",
+     "impact": "medium",
+     "driver": "Active Directory (PowerShell)",
+     "vendor": "microsoft",
+     "commands": [
+      "PS dc01> Disable-ADAccount -Identity fin.analyst02"
+     ],
+     "target_asset": "ws-fin-07",
+     "target_tier": 3,
+     "status": "executed",
+     "executed_utc": "2026-12-13T14:12:03.856Z",
+     "executed_by": "mobius-soar",
+     "decision": "auto",
+     "decision_reason": "Tier 3 asset, confidence 1.00 >= 0.85, medium-impact action, not protected infrastructure",
+     "automatic": true
+    }
+   ],
+   "virtual_patch": null
+  },
+  "related_finding_ids": [],
+  "status": "contained",
+  "sequence": 1,
+  "updated_utc": "2026-12-13T14:12:03.857Z"
+ }
+]

@@ -1,0 +1,450 @@
+[
+ {
+  "finding_id": "4f59633f-e1ef-4fcb-a946-f6971577e036",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "Chain: forged admin token on the mobile API",
+  "description": "Any registered user can become an API administrator.",
+  "vuln_class": "chain_jwt_admin",
+  "domain": "chain",
+  "severity": "critical",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "base_score": 9.8
+  },
+  "cwe": "CWE-347",
+  "stride": [
+   "Spoofing",
+   "Elevation of Privilege"
+  ],
+  "mitre_attack": [
+   "T1606.001",
+   "T1078"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "CRYPTO.KEY_MANAGEMENT",
+  "verified": true,
+  "verification": {
+   "method": "differential_response",
+   "evidence": "/api/v1/admin/users answered HTTP 403 to the tester's real token. A forged token (cracked secret) with the role claim changed to 'admin' was accepted and returned 6 user records.",
+   "verified_utc": "2026-12-13T14:12:03.777Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "forged_alg": "HS256",
+    "records": 6
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "Obtain any valid token and decode its claims"
+    },
+    {
+     "n": 2,
+     "action": "Set role=admin and re-sign (cracked secret)"
+    },
+    {
+     "n": 3,
+     "action": "Call the admin endpoint with the forged token",
+     "url": "http://127.0.0.1:8433/api/v1/admin/users"
+    }
+   ],
+   "curl": "",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [
+   {
+    "order": 1,
+    "title": "Token weakness",
+    "result": "cracked secret",
+    "technique": "T1606.001",
+    "finding_ref": "5c66fda6-9e45-4ff1-b832-634b7e116301"
+   },
+   {
+    "order": 2,
+    "title": "Role claim trusted",
+    "result": "server reads the role from the token instead of its own records",
+    "technique": "T1078",
+    "finding_ref": ""
+   },
+   {
+    "order": 3,
+    "title": "Admin API",
+    "result": "/api/v1/admin/users returns all users",
+    "technique": "T1087",
+    "finding_ref": ""
+   }
+  ],
+  "endpoint": {
+   "method": "GET",
+   "url": "http://127.0.0.1:8433/api/v1/admin/users",
+   "path": "/api/v1/admin/users",
+   "param": "Authorization"
+  },
+  "attack_stage": "chain",
+  "remediation": "Rotate to a strong key, pin the algorithm, and load roles from the server, not from the token.",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.777Z",
+  "hypothesis": "roles are read from the token, and the token can be forged"
+ },
+ {
+  "finding_id": "5c66fda6-9e45-4ff1-b832-634b7e116301",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "JWT signed with a guessable secret",
+  "description": "The signing key is guessable, so anyone can mint tokens for any user or role.",
+  "vuln_class": "jwt_weak_secret",
+  "domain": "mobile_api",
+  "severity": "critical",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+   "base_score": 9.1
+  },
+  "cwe": "CWE-326",
+  "stride": [
+   "Spoofing",
+   "Elevation of Privilege"
+  ],
+  "mitre_attack": [
+   "T1606.001"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "CRYPTO.KEY_MANAGEMENT",
+  "verified": true,
+  "verification": {
+   "method": "server_state_change",
+   "evidence": "The token's HS256 signature verifies offline with a 8-character dictionary word (found in a 20-word list). A token re-signed with it and carrying a changed username was accepted (HTTP 200).",
+   "verified_utc": "2026-12-13T14:12:03.681Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "wordlist_size": 20
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "Capture one valid token"
+    },
+    {
+     "n": 2,
+     "action": "Try common words as the HMAC key offline until the signature matches"
+    },
+    {
+     "n": 3,
+     "action": "Sign a modified token with that key",
+     "expect": "accepted"
+    }
+   ],
+   "curl": "",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [],
+  "endpoint": {
+   "method": "GET",
+   "url": "http://127.0.0.1:8433/api/v1/users/me",
+   "path": "/api/v1/users/me",
+   "param": "Authorization"
+  },
+  "attack_stage": "exploit:mobile",
+  "remediation": "Use a random key of at least 256 bits from a secrets manager, or asymmetric signing (RS256/ES256).",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.681Z",
+  "hypothesis": "HS256 tokens can be attacked offline if the key is a common word"
+ },
+ {
+  "finding_id": "079d5892-04fc-40d1-b097-840534d4d481",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "Unauthenticated actuator/debug endpoint",
+  "description": "A framework management endpoint is exposed to the internet without authentication.",
+  "vuln_class": "debug_endpoint_exposed",
+  "domain": "mobile_api",
+  "severity": "high",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+   "base_score": 7.5
+  },
+  "cwe": "CWE-489",
+  "stride": [
+   "Information Disclosure"
+  ],
+  "mitre_attack": [
+   "T1552.001"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "APPSEC.SECURE_CONFIGURATION",
+  "verified": true,
+  "verification": {
+   "method": "differential_response",
+   "evidence": "/actuator/env answered HTTP 200 to an anonymous caller and lists environment properties including DB_PASSWORD, JWT_SECRET, PUSH_API_KEY.",
+   "verified_utc": "2026-12-13T14:12:03.632Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "properties": [
+     "DB_PASSWORD",
+     "JWT_SECRET",
+     "PUSH_API_KEY"
+    ]
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "Request the endpoint with no credentials",
+     "url": "http://127.0.0.1:8433/actuator/env"
+    }
+   ],
+   "curl": "curl -i -X GET 'http://127.0.0.1:8433/actuator/env' -H 'X-Lab-Source-IP: 203.0.113.66'",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [],
+  "endpoint": {
+   "method": "GET",
+   "url": "http://127.0.0.1:8433/actuator/env",
+   "path": "/actuator/env",
+   "param": ""
+  },
+  "attack_stage": "exploit:mobile",
+  "remediation": "Disable management endpoints in production or bind them to an internal interface with authentication.",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.632Z",
+  "hypothesis": "management endpoints are often left open"
+ },
+ {
+  "finding_id": "e3922141-8f19-4e87-836b-c51c0b01252d",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "Broken object-level authorisation in the mobile API",
+  "description": "Wallet balance: the object is returned for any id, whoever the token belongs to.",
+  "vuln_class": "bola",
+  "domain": "mobile_api",
+  "severity": "medium",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+   "base_score": 6.5
+  },
+  "cwe": "CWE-639",
+  "stride": [
+   "Information Disclosure"
+  ],
+  "mitre_attack": [
+   "T1190"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "ACCESS.AUTHORIZATION",
+  "verified": true,
+  "verification": {
+   "method": "differential_response",
+   "evidence": "User 104 requested /api/v1/users/105/wallet with their own token and received user 105's data (HTTP 200). Without a token the same request gets HTTP 401.",
+   "verified_utc": "2026-12-13T14:12:03.523Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "fields": [
+     "account",
+     "balance",
+     "user_id"
+    ]
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "Log in as user A and note the bearer token"
+    },
+    {
+     "n": 2,
+     "action": "Request user B's object with A's token",
+     "url": "http://127.0.0.1:8433/api/v1/users/105/wallet",
+     "expect": "B's data"
+    }
+   ],
+   "curl": "curl -i -X GET 'http://127.0.0.1:8433/api/v1/users/105/wallet' -H 'X-Lab-Source-IP: 203.0.113.66' -H 'Authorization: Bearer <user A token>'",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [],
+  "endpoint": {
+   "method": "GET",
+   "url": "http://127.0.0.1:8433/api/v1/users/105/wallet",
+   "path": "/api/v1/users/{id}/wallet",
+   "param": "id"
+  },
+  "attack_stage": "exploit:mobile",
+  "remediation": "Compare the object owner with the token subject on every object endpoint, REST and GraphQL alike.",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.523Z",
+  "hypothesis": "the path carries an object id; the server may not compare it to the token's subject"
+ },
+ {
+  "finding_id": "dbab4fa4-8aab-45d6-8f32-718351d8584e",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "Broken object-level authorisation in the mobile API (GraphQL)",
+  "description": "The same missing ownership check exists in the GraphQL resolver.",
+  "vuln_class": "bola",
+  "domain": "mobile_api",
+  "severity": "medium",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+   "base_score": 6.5
+  },
+  "cwe": "CWE-639",
+  "stride": [
+   "Information Disclosure"
+  ],
+  "mitre_attack": [
+   "T1190"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "ACCESS.AUTHORIZATION",
+  "verified": true,
+  "verification": {
+   "method": "differential_response",
+   "evidence": "With user 104's token, the query user(id: 105) returned user 105's username and balance.",
+   "verified_utc": "2026-12-13T14:12:03.728Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "fields": [
+     "account",
+     "balance",
+     "id",
+     "username"
+    ]
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "As user A, query another user's id through GraphQL",
+     "body": "{ user(id: <B>) { username balance } }"
+    }
+   ],
+   "curl": "",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [],
+  "endpoint": {
+   "method": "POST",
+   "url": "http://127.0.0.1:8433/graphql",
+   "path": "/graphql",
+   "param": "user(id)"
+  },
+  "attack_stage": "exploit:mobile",
+  "remediation": "Compare the object owner with the token subject on every object endpoint, REST and GraphQL alike.",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.728Z",
+  "hypothesis": "the GraphQL resolver may skip the ownership check too"
+ },
+ {
+  "finding_id": "94574c10-2290-446c-83c4-6306fa165e56",
+  "exercise_run_id": "run-20261213-fixtur",
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "asset_hostname": "mobile-api",
+  "title": "GraphQL introspection enabled in production",
+  "description": "GraphQL introspection is enabled in production and needs no authentication.",
+  "vuln_class": "graphql_introspection",
+  "domain": "mobile_api",
+  "severity": "medium",
+  "cvss": {
+   "version": "3.1",
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+   "base_score": 5.3
+  },
+  "cwe": "CWE-200",
+  "stride": [
+   "Information Disclosure"
+  ],
+  "mitre_attack": [
+   "T1592"
+  ],
+  "mitre_atlas": null,
+  "control_objective": "APPSEC.SECURE_CONFIGURATION",
+  "verified": true,
+  "verification": {
+   "method": "differential_response",
+   "evidence": "An anonymous introspection query returned the schema types ['Query', 'User', 'Wallet'].",
+   "verified_utc": "2026-12-13T14:12:03.715Z",
+   "reproducible": true,
+   "confidence": "proven",
+   "details": {
+    "types": [
+     "Query",
+     "User",
+     "Wallet"
+    ]
+   }
+  },
+  "poc": {
+   "steps": [
+    {
+     "n": 1,
+     "action": "POST the introspection query with no token",
+     "body": "{ __schema { types { name } } }"
+    }
+   ],
+   "curl": "",
+   "notes": "Reproduce only inside the isolated lab. Requests carry X-Exercise-Run-ID for correlation."
+  },
+  "chain_steps": [],
+  "endpoint": {
+   "method": "POST",
+   "url": "http://127.0.0.1:8433/graphql",
+   "path": "/graphql",
+   "param": "query"
+  },
+  "attack_stage": "exploit:mobile",
+  "remediation": "Turn introspection off outside development.",
+  "regulatory_exposure": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "discovered_utc": "2026-12-13T14:12:03.715Z",
+  "hypothesis": "introspection reveals the whole schema to attackers"
+ }
+]

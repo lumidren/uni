@@ -1,517 +1,517 @@
 [
-  {
-    "asset_id": "1a0f6d22-e1d0-573e-9ec9-f04b4a27ea3c",
-    "hostname": "pay-portal",
-    "display_name": "Customer Payments Portal",
-    "ip_or_url": "http://127.0.0.1:8431",
-    "ip": "10.20.10.11",
-    "asset_type": "web_app",
-    "criticality_tier": 1,
-    "mtd_minutes": 240,
-    "rto_minutes": 120,
-    "wrt_minutes": 60,
-    "rpo_minutes": 15,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "EG-PDPL",
-      "GDPR",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Digital Payments",
-    "business_service": "Online card payments",
-    "data_classes": [
-      "cardholder data",
-      "personal data"
-    ],
-    "depends_on": [
-      "5448f752-53b3-5b72-90ce-217a3052efc3",
-      "dd229d51-df85-5e21-9d2e-b097e739e02a",
-      "03deb1c1-ee88-582d-98f4-5253635be045",
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4",
-      "11140403-7e1b-5b52-8001-6aa18627ae90"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": true,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.196Z"
-  },
-  {
-    "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
-    "hostname": "mobile-api",
-    "display_name": "Mobile Banking API",
-    "ip_or_url": "http://127.0.0.1:8433",
-    "ip": "10.20.10.31",
-    "asset_type": "mobile_backend",
-    "criticality_tier": 2,
-    "mtd_minutes": 480,
-    "rto_minutes": 240,
-    "wrt_minutes": 120,
-    "rpo_minutes": 30,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "EG-PDPL",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Mobile Channels",
-    "business_service": "Mobile banking",
-    "data_classes": [
-      "personal data",
-      "account balances"
-    ],
-    "depends_on": [
-      "dd229d51-df85-5e21-9d2e-b097e739e02a",
-      "03deb1c1-ee88-582d-98f4-5253635be045",
-      "11140403-7e1b-5b52-8001-6aa18627ae90"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": true,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.197Z"
-  },
-  {
-    "asset_id": "c8424939-72b1-586f-837b-1ed6d1b06284",
-    "hostname": "aya-chatbot",
-    "display_name": "Aya Support Assistant (LLM)",
-    "ip_or_url": "http://127.0.0.1:8432",
-    "ip": "10.20.10.21",
-    "asset_type": "llm_chatbot",
-    "criticality_tier": 3,
-    "mtd_minutes": 1440,
-    "rto_minutes": 480,
-    "wrt_minutes": 240,
-    "rpo_minutes": 240,
-    "applicable_standards": [
-      "ISO42001",
-      "EG-PDPL",
-      "GDPR",
-      "ISO27001"
-    ],
-    "business_owner": "Head of Customer Care",
-    "business_service": "Customer self-service",
-    "data_classes": [
-      "personal data",
-      "chat transcripts"
-    ],
-    "depends_on": [
-      "03deb1c1-ee88-582d-98f4-5253635be045",
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": true,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.197Z"
-  },
-  {
-    "asset_id": "5448f752-53b3-5b72-90ce-217a3052efc3",
-    "hostname": "web01",
-    "display_name": "Portal Web Server (Linux)",
-    "ip_or_url": "10.20.10.10",
-    "ip": "10.20.10.10",
-    "asset_type": "linux_host",
-    "criticality_tier": 1,
-    "mtd_minutes": 240,
-    "rto_minutes": 120,
-    "wrt_minutes": 60,
-    "rpo_minutes": 15,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Infrastructure",
-    "business_service": "Online card payments",
-    "data_classes": [
-      "cardholder data"
-    ],
-    "depends_on": [
-      "dd229d51-df85-5e21-9d2e-b097e739e02a",
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.197Z"
-  },
-  {
-    "asset_id": "dd229d51-df85-5e21-9d2e-b097e739e02a",
-    "hostname": "db01",
-    "display_name": "Core Ledger Database",
-    "ip_or_url": "10.20.20.10",
-    "ip": "10.20.20.10",
-    "asset_type": "database",
-    "criticality_tier": 1,
-    "mtd_minutes": 240,
-    "rto_minutes": 90,
-    "wrt_minutes": 60,
-    "rpo_minutes": 5,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "EG-PDPL",
-      "GDPR",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Core Banking",
-    "business_service": "Core ledger",
-    "data_classes": [
-      "cardholder data",
-      "financial records",
-      "personal data"
-    ],
-    "depends_on": [
-      "6ddfd638-5049-5f27-8449-db43ca565b27",
-      "11140403-7e1b-5b52-8001-6aa18627ae90"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "11140403-7e1b-5b52-8001-6aa18627ae90",
-    "hostname": "dc01",
-    "display_name": "Domain Controller (Active Directory)",
-    "ip_or_url": "10.20.0.10",
-    "ip": "10.20.0.10",
-    "asset_type": "windows_ad",
-    "criticality_tier": 1,
-    "mtd_minutes": 120,
-    "rto_minutes": 60,
-    "wrt_minutes": 30,
-    "rpo_minutes": 15,
-    "applicable_standards": [
-      "ISO27001",
-      "NIST-800-53",
-      "PCI-DSS"
-    ],
-    "business_owner": "Head of Infrastructure",
-    "business_service": "Identity and authentication",
-    "data_classes": [
-      "credentials"
-    ],
-    "depends_on": [
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
-    ],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "293d8be7-91a8-5cd9-894a-c8debe759bf6",
-    "hostname": "fs01",
-    "display_name": "Corporate File Server",
-    "ip_or_url": "10.20.0.20",
-    "ip": "10.20.0.20",
-    "asset_type": "windows_host",
-    "criticality_tier": 2,
-    "mtd_minutes": 960,
-    "rto_minutes": 480,
-    "wrt_minutes": 240,
-    "rpo_minutes": 240,
-    "applicable_standards": [
-      "ISO27001",
-      "EG-PDPL",
-      "GDPR"
-    ],
-    "business_owner": "Head of Operations",
-    "business_service": "Internal document storage",
-    "data_classes": [
-      "personal data",
-      "internal documents"
-    ],
-    "depends_on": [
-      "11140403-7e1b-5b52-8001-6aa18627ae90",
-      "6ddfd638-5049-5f27-8449-db43ca565b27"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "7f6f571c-629f-538e-90d7-f46843b4c290",
-    "hostname": "ws-fin-07",
-    "display_name": "Finance Workstation 07",
-    "ip_or_url": "10.20.30.107",
-    "ip": "10.20.30.107",
-    "asset_type": "windows_host",
-    "criticality_tier": 3,
-    "mtd_minutes": 2880,
-    "rto_minutes": 960,
-    "wrt_minutes": 240,
-    "rpo_minutes": 1440,
-    "applicable_standards": [
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Finance Manager",
-    "business_service": "Finance operations",
-    "data_classes": [
-      "financial records"
-    ],
-    "depends_on": [
-      "11140403-7e1b-5b52-8001-6aa18627ae90",
-      "293d8be7-91a8-5cd9-894a-c8debe759bf6"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "8a43c01f-4aee-52b2-aca3-5d20dec283fc",
-    "hostname": "ws-hr-03",
-    "display_name": "HR Workstation 03",
-    "ip_or_url": "10.20.30.203",
-    "ip": "10.20.30.203",
-    "asset_type": "windows_host",
-    "criticality_tier": 4,
-    "mtd_minutes": 4320,
-    "rto_minutes": 1440,
-    "wrt_minutes": 480,
-    "rpo_minutes": 1440,
-    "applicable_standards": [
-      "ISO27001",
-      "EG-PDPL"
-    ],
-    "business_owner": "HR Manager",
-    "business_service": "HR administration",
-    "data_classes": [
-      "personal data"
-    ],
-    "depends_on": [
-      "11140403-7e1b-5b52-8001-6aa18627ae90",
-      "293d8be7-91a8-5cd9-894a-c8debe759bf6"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "9d910a0f-c9d4-5aeb-9bcf-7823f7355c8a",
-    "hostname": "app-batch01",
-    "display_name": "Batch and Reporting Server (Linux)",
-    "ip_or_url": "10.20.20.30",
-    "ip": "10.20.20.30",
-    "asset_type": "linux_host",
-    "criticality_tier": 3,
-    "mtd_minutes": 2880,
-    "rto_minutes": 720,
-    "wrt_minutes": 240,
-    "rpo_minutes": 720,
-    "applicable_standards": [
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Core Banking",
-    "business_service": "Regulatory reporting",
-    "data_classes": [
-      "financial records"
-    ],
-    "depends_on": [
-      "dd229d51-df85-5e21-9d2e-b097e739e02a"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "03deb1c1-ee88-582d-98f4-5253635be045",
-    "hostname": "fw-edge01",
-    "display_name": "Edge Firewall (FortiGate)",
-    "ip_or_url": "10.20.255.1",
-    "ip": "10.20.255.1",
-    "asset_type": "firewall",
-    "criticality_tier": 1,
-    "mtd_minutes": 120,
-    "rto_minutes": 60,
-    "wrt_minutes": 30,
-    "rpo_minutes": 60,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Network Security",
-    "business_service": "Perimeter security",
-    "data_classes": [],
-    "depends_on": [],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "c72c341d-3be5-54b0-9c8a-073026af4c30",
-    "hostname": "asa-core01",
-    "display_name": "Core Firewall (Cisco ASA)",
-    "ip_or_url": "10.20.255.2",
-    "ip": "10.20.255.2",
-    "asset_type": "firewall",
-    "criticality_tier": 1,
-    "mtd_minutes": 120,
-    "rto_minutes": 60,
-    "wrt_minutes": 30,
-    "rpo_minutes": 60,
-    "applicable_standards": [
-      "PCI-DSS",
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Network Security",
-    "business_service": "Internal segmentation",
-    "data_classes": [],
-    "depends_on": [],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "de85efb7-f27a-5b98-a639-e10617561ee1",
-    "hostname": "sw-access01",
-    "display_name": "Access Switch (Cisco IOS)",
-    "ip_or_url": "10.20.255.10",
-    "ip": "10.20.255.10",
-    "asset_type": "switch",
-    "criticality_tier": 2,
-    "mtd_minutes": 480,
-    "rto_minutes": 240,
-    "wrt_minutes": 60,
-    "rpo_minutes": 1440,
-    "applicable_standards": [
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Network Security",
-    "business_service": "Office network",
-    "data_classes": [],
-    "depends_on": [
-      "c72c341d-3be5-54b0-9c8a-073026af4c30"
-    ],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.198Z"
-  },
-  {
-    "asset_id": "53eaa1bc-29fa-5fc9-a948-b74013a72bb4",
-    "hostname": "dns01",
-    "display_name": "Internal DNS Resolver",
-    "ip_or_url": "10.20.0.53",
-    "ip": "10.20.0.53",
-    "asset_type": "dns",
-    "criticality_tier": 2,
-    "mtd_minutes": 240,
-    "rto_minutes": 120,
-    "wrt_minutes": 30,
-    "rpo_minutes": 1440,
-    "applicable_standards": [
-      "ISO27001",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Infrastructure",
-    "business_service": "Name resolution",
-    "data_classes": [],
-    "depends_on": [],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.199Z"
-  },
-  {
-    "asset_id": "6ddfd638-5049-5f27-8449-db43ca565b27",
-    "hostname": "backup01",
-    "display_name": "Backup Server",
-    "ip_or_url": "10.20.20.50",
-    "ip": "10.20.20.50",
-    "asset_type": "backup",
-    "criticality_tier": 2,
-    "mtd_minutes": 1440,
-    "rto_minutes": 480,
-    "wrt_minutes": 240,
-    "rpo_minutes": 1440,
-    "applicable_standards": [
-      "ISO27001",
-      "PCI-DSS",
-      "NIST-800-53"
-    ],
-    "business_owner": "Head of Infrastructure",
-    "business_service": "Backup and recovery",
-    "data_classes": [
-      "cardholder data",
-      "financial records",
-      "personal data"
-    ],
-    "depends_on": [],
-    "protected_infrastructure": false,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.199Z"
-  },
-  {
-    "asset_id": "64770c6b-d454-5021-8530-e8c448742985",
-    "hostname": "siem01",
-    "display_name": "Mobius Blue (SIEM / SOAR)",
-    "ip_or_url": "10.20.40.10",
-    "ip": "10.20.40.10",
-    "asset_type": "siem",
-    "criticality_tier": 1,
-    "mtd_minutes": 240,
-    "rto_minutes": 120,
-    "wrt_minutes": 60,
-    "rpo_minutes": 60,
-    "applicable_standards": [
-      "ISO27001",
-      "PCI-DSS",
-      "NIST-800-53"
-    ],
-    "business_owner": "SOC Manager",
-    "business_service": "Security monitoring",
-    "data_classes": [
-      "security logs"
-    ],
-    "depends_on": [
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
-    ],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.199Z"
-  },
-  {
-    "asset_id": "bc2711a8-c0e5-5533-b785-4201dd719848",
-    "hostname": "grc01",
-    "display_name": "Mobius GRC Server",
-    "ip_or_url": "10.20.40.20",
-    "ip": "10.20.40.20",
-    "asset_type": "grc",
-    "criticality_tier": 2,
-    "mtd_minutes": 1440,
-    "rto_minutes": 480,
-    "wrt_minutes": 240,
-    "rpo_minutes": 240,
-    "applicable_standards": [
-      "ISO27001",
-      "ISO42001",
-      "EG-PDPL"
-    ],
-    "business_owner": "CISO",
-    "business_service": "Governance, risk and compliance",
-    "data_classes": [
-      "risk records"
-    ],
-    "depends_on": [
-      "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
-    ],
-    "protected_infrastructure": true,
-    "in_red_scope": false,
-    "synthetic": true,
-    "updated_utc": "2026-12-13T13:41:34.199Z"
-  }
+ {
+  "asset_id": "1a0f6d22-e1d0-573e-9ec9-f04b4a27ea3c",
+  "hostname": "pay-portal",
+  "display_name": "Customer Payments Portal",
+  "ip_or_url": "http://127.0.0.1:8431",
+  "ip": "10.20.10.11",
+  "asset_type": "web_app",
+  "criticality_tier": 1,
+  "mtd_minutes": 240,
+  "rto_minutes": 120,
+  "wrt_minutes": 60,
+  "rpo_minutes": 15,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "GDPR",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Digital Payments",
+  "business_service": "Online card payments",
+  "data_classes": [
+   "cardholder data",
+   "personal data"
+  ],
+  "depends_on": [
+   "5448f752-53b3-5b72-90ce-217a3052efc3",
+   "dd229d51-df85-5e21-9d2e-b097e739e02a",
+   "03deb1c1-ee88-582d-98f4-5253635be045",
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4",
+   "11140403-7e1b-5b52-8001-6aa18627ae90"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": true,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "f436cda9-3b56-54a2-a457-cb5c7dc6a947",
+  "hostname": "mobile-api",
+  "display_name": "Mobile Banking API",
+  "ip_or_url": "http://127.0.0.1:8433",
+  "ip": "10.20.10.31",
+  "asset_type": "mobile_backend",
+  "criticality_tier": 2,
+  "mtd_minutes": 480,
+  "rto_minutes": 240,
+  "wrt_minutes": 120,
+  "rpo_minutes": 30,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Mobile Channels",
+  "business_service": "Mobile banking",
+  "data_classes": [
+   "personal data",
+   "account balances"
+  ],
+  "depends_on": [
+   "dd229d51-df85-5e21-9d2e-b097e739e02a",
+   "03deb1c1-ee88-582d-98f4-5253635be045",
+   "11140403-7e1b-5b52-8001-6aa18627ae90"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": true,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "c8424939-72b1-586f-837b-1ed6d1b06284",
+  "hostname": "aya-chatbot",
+  "display_name": "Aya Support Assistant (LLM)",
+  "ip_or_url": "http://127.0.0.1:8432",
+  "ip": "10.20.10.21",
+  "asset_type": "llm_chatbot",
+  "criticality_tier": 3,
+  "mtd_minutes": 1440,
+  "rto_minutes": 480,
+  "wrt_minutes": 240,
+  "rpo_minutes": 240,
+  "applicable_standards": [
+   "ISO42001",
+   "EG-PDPL",
+   "GDPR",
+   "ISO27001"
+  ],
+  "business_owner": "Head of Customer Care",
+  "business_service": "Customer self-service",
+  "data_classes": [
+   "personal data",
+   "chat transcripts"
+  ],
+  "depends_on": [
+   "03deb1c1-ee88-582d-98f4-5253635be045",
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": true,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "5448f752-53b3-5b72-90ce-217a3052efc3",
+  "hostname": "web01",
+  "display_name": "Portal Web Server (Linux)",
+  "ip_or_url": "10.20.10.10",
+  "ip": "10.20.10.10",
+  "asset_type": "linux_host",
+  "criticality_tier": 1,
+  "mtd_minutes": 240,
+  "rto_minutes": 120,
+  "wrt_minutes": 60,
+  "rpo_minutes": 15,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Infrastructure",
+  "business_service": "Online card payments",
+  "data_classes": [
+   "cardholder data"
+  ],
+  "depends_on": [
+   "dd229d51-df85-5e21-9d2e-b097e739e02a",
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "dd229d51-df85-5e21-9d2e-b097e739e02a",
+  "hostname": "db01",
+  "display_name": "Core Ledger Database",
+  "ip_or_url": "10.20.20.10",
+  "ip": "10.20.20.10",
+  "asset_type": "database",
+  "criticality_tier": 1,
+  "mtd_minutes": 240,
+  "rto_minutes": 90,
+  "wrt_minutes": 60,
+  "rpo_minutes": 5,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "EG-PDPL",
+   "GDPR",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Core Banking",
+  "business_service": "Core ledger",
+  "data_classes": [
+   "cardholder data",
+   "financial records",
+   "personal data"
+  ],
+  "depends_on": [
+   "6ddfd638-5049-5f27-8449-db43ca565b27",
+   "11140403-7e1b-5b52-8001-6aa18627ae90"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "11140403-7e1b-5b52-8001-6aa18627ae90",
+  "hostname": "dc01",
+  "display_name": "Domain Controller (Active Directory)",
+  "ip_or_url": "10.20.0.10",
+  "ip": "10.20.0.10",
+  "asset_type": "windows_ad",
+  "criticality_tier": 1,
+  "mtd_minutes": 120,
+  "rto_minutes": 60,
+  "wrt_minutes": 30,
+  "rpo_minutes": 15,
+  "applicable_standards": [
+   "ISO27001",
+   "NIST-800-53",
+   "PCI-DSS"
+  ],
+  "business_owner": "Head of Infrastructure",
+  "business_service": "Identity and authentication",
+  "data_classes": [
+   "credentials"
+  ],
+  "depends_on": [
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
+  ],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "293d8be7-91a8-5cd9-894a-c8debe759bf6",
+  "hostname": "fs01",
+  "display_name": "Corporate File Server",
+  "ip_or_url": "10.20.0.20",
+  "ip": "10.20.0.20",
+  "asset_type": "windows_host",
+  "criticality_tier": 2,
+  "mtd_minutes": 960,
+  "rto_minutes": 480,
+  "wrt_minutes": 240,
+  "rpo_minutes": 240,
+  "applicable_standards": [
+   "ISO27001",
+   "EG-PDPL",
+   "GDPR"
+  ],
+  "business_owner": "Head of Operations",
+  "business_service": "Internal document storage",
+  "data_classes": [
+   "personal data",
+   "internal documents"
+  ],
+  "depends_on": [
+   "11140403-7e1b-5b52-8001-6aa18627ae90",
+   "6ddfd638-5049-5f27-8449-db43ca565b27"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "7f6f571c-629f-538e-90d7-f46843b4c290",
+  "hostname": "ws-fin-07",
+  "display_name": "Finance Workstation 07",
+  "ip_or_url": "10.20.30.107",
+  "ip": "10.20.30.107",
+  "asset_type": "windows_host",
+  "criticality_tier": 3,
+  "mtd_minutes": 2880,
+  "rto_minutes": 960,
+  "wrt_minutes": 240,
+  "rpo_minutes": 1440,
+  "applicable_standards": [
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Finance Manager",
+  "business_service": "Finance operations",
+  "data_classes": [
+   "financial records"
+  ],
+  "depends_on": [
+   "11140403-7e1b-5b52-8001-6aa18627ae90",
+   "293d8be7-91a8-5cd9-894a-c8debe759bf6"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "8a43c01f-4aee-52b2-aca3-5d20dec283fc",
+  "hostname": "ws-hr-03",
+  "display_name": "HR Workstation 03",
+  "ip_or_url": "10.20.30.203",
+  "ip": "10.20.30.203",
+  "asset_type": "windows_host",
+  "criticality_tier": 4,
+  "mtd_minutes": 4320,
+  "rto_minutes": 1440,
+  "wrt_minutes": 480,
+  "rpo_minutes": 1440,
+  "applicable_standards": [
+   "ISO27001",
+   "EG-PDPL"
+  ],
+  "business_owner": "HR Manager",
+  "business_service": "HR administration",
+  "data_classes": [
+   "personal data"
+  ],
+  "depends_on": [
+   "11140403-7e1b-5b52-8001-6aa18627ae90",
+   "293d8be7-91a8-5cd9-894a-c8debe759bf6"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "9d910a0f-c9d4-5aeb-9bcf-7823f7355c8a",
+  "hostname": "app-batch01",
+  "display_name": "Batch and Reporting Server (Linux)",
+  "ip_or_url": "10.20.20.30",
+  "ip": "10.20.20.30",
+  "asset_type": "linux_host",
+  "criticality_tier": 3,
+  "mtd_minutes": 2880,
+  "rto_minutes": 720,
+  "wrt_minutes": 240,
+  "rpo_minutes": 720,
+  "applicable_standards": [
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Core Banking",
+  "business_service": "Regulatory reporting",
+  "data_classes": [
+   "financial records"
+  ],
+  "depends_on": [
+   "dd229d51-df85-5e21-9d2e-b097e739e02a"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "03deb1c1-ee88-582d-98f4-5253635be045",
+  "hostname": "fw-edge01",
+  "display_name": "Edge Firewall (FortiGate)",
+  "ip_or_url": "10.20.255.1",
+  "ip": "10.20.255.1",
+  "asset_type": "firewall",
+  "criticality_tier": 1,
+  "mtd_minutes": 120,
+  "rto_minutes": 60,
+  "wrt_minutes": 30,
+  "rpo_minutes": 60,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Network Security",
+  "business_service": "Perimeter security",
+  "data_classes": [],
+  "depends_on": [],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "c72c341d-3be5-54b0-9c8a-073026af4c30",
+  "hostname": "asa-core01",
+  "display_name": "Core Firewall (Cisco ASA)",
+  "ip_or_url": "10.20.255.2",
+  "ip": "10.20.255.2",
+  "asset_type": "firewall",
+  "criticality_tier": 1,
+  "mtd_minutes": 120,
+  "rto_minutes": 60,
+  "wrt_minutes": 30,
+  "rpo_minutes": 60,
+  "applicable_standards": [
+   "PCI-DSS",
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Network Security",
+  "business_service": "Internal segmentation",
+  "data_classes": [],
+  "depends_on": [],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "de85efb7-f27a-5b98-a639-e10617561ee1",
+  "hostname": "sw-access01",
+  "display_name": "Access Switch (Cisco IOS)",
+  "ip_or_url": "10.20.255.10",
+  "ip": "10.20.255.10",
+  "asset_type": "switch",
+  "criticality_tier": 2,
+  "mtd_minutes": 480,
+  "rto_minutes": 240,
+  "wrt_minutes": 60,
+  "rpo_minutes": 1440,
+  "applicable_standards": [
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Network Security",
+  "business_service": "Office network",
+  "data_classes": [],
+  "depends_on": [
+   "c72c341d-3be5-54b0-9c8a-073026af4c30"
+  ],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "53eaa1bc-29fa-5fc9-a948-b74013a72bb4",
+  "hostname": "dns01",
+  "display_name": "Internal DNS Resolver",
+  "ip_or_url": "10.20.0.53",
+  "ip": "10.20.0.53",
+  "asset_type": "dns",
+  "criticality_tier": 2,
+  "mtd_minutes": 240,
+  "rto_minutes": 120,
+  "wrt_minutes": 30,
+  "rpo_minutes": 1440,
+  "applicable_standards": [
+   "ISO27001",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Infrastructure",
+  "business_service": "Name resolution",
+  "data_classes": [],
+  "depends_on": [],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "6ddfd638-5049-5f27-8449-db43ca565b27",
+  "hostname": "backup01",
+  "display_name": "Backup Server",
+  "ip_or_url": "10.20.20.50",
+  "ip": "10.20.20.50",
+  "asset_type": "backup",
+  "criticality_tier": 2,
+  "mtd_minutes": 1440,
+  "rto_minutes": 480,
+  "wrt_minutes": 240,
+  "rpo_minutes": 1440,
+  "applicable_standards": [
+   "ISO27001",
+   "PCI-DSS",
+   "NIST-800-53"
+  ],
+  "business_owner": "Head of Infrastructure",
+  "business_service": "Backup and recovery",
+  "data_classes": [
+   "cardholder data",
+   "financial records",
+   "personal data"
+  ],
+  "depends_on": [],
+  "protected_infrastructure": false,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "64770c6b-d454-5021-8530-e8c448742985",
+  "hostname": "siem01",
+  "display_name": "Mobius Blue (SIEM / SOAR)",
+  "ip_or_url": "10.20.40.10",
+  "ip": "10.20.40.10",
+  "asset_type": "siem",
+  "criticality_tier": 1,
+  "mtd_minutes": 240,
+  "rto_minutes": 120,
+  "wrt_minutes": 60,
+  "rpo_minutes": 60,
+  "applicable_standards": [
+   "ISO27001",
+   "PCI-DSS",
+   "NIST-800-53"
+  ],
+  "business_owner": "SOC Manager",
+  "business_service": "Security monitoring",
+  "data_classes": [
+   "security logs"
+  ],
+  "depends_on": [
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
+  ],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.399Z"
+ },
+ {
+  "asset_id": "bc2711a8-c0e5-5533-b785-4201dd719848",
+  "hostname": "grc01",
+  "display_name": "Mobius GRC Server",
+  "ip_or_url": "10.20.40.20",
+  "ip": "10.20.40.20",
+  "asset_type": "grc",
+  "criticality_tier": 2,
+  "mtd_minutes": 1440,
+  "rto_minutes": 480,
+  "wrt_minutes": 240,
+  "rpo_minutes": 240,
+  "applicable_standards": [
+   "ISO27001",
+   "ISO42001",
+   "EG-PDPL"
+  ],
+  "business_owner": "CISO",
+  "business_service": "Governance, risk and compliance",
+  "data_classes": [
+   "risk records"
+  ],
+  "depends_on": [
+   "53eaa1bc-29fa-5fc9-a948-b74013a72bb4"
+  ],
+  "protected_infrastructure": true,
+  "in_red_scope": false,
+  "synthetic": true,
+  "updated_utc": "2026-12-13T14:12:01.400Z"
+ }
 ]

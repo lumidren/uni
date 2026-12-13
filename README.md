@@ -1,8 +1,8 @@
 # Mobius
 
-**One platform where the Red team, the Blue team and GRC work as a single loop.**
+**A platform where the Red team, the Blue team and GRC work as one loop.**
 
-GRC tells Red what matters most. Red attacks it and proves what is really exploitable. Blue detects the attack, explains the alert, and contains it safely. GRC then recalculates risk from what actually happened. Every hand-over is a real API call that you can open and read.
+GRC tells Red what matters most. Red attacks it and proves which weaknesses can actually be exploited. Blue detects the attack, explains the alert, and contains it safely. GRC then recalculates risk from what happened. Every hand-over is a real API call that you can open and read.
 
 Built for the integrated cybersecurity capstone: **CNC 418** (Red), **CNC 411** (Blue), **CNC 419** (GRC). It covers all 59 feature IDs of the enterprise SRS, including the stretch and bonus modules.
 
@@ -160,7 +160,7 @@ tools/                    smoke tests, fixture generator, PDF builder
 docs/                     architecture, decision records, PDFs, screenshots
 ```
 
-## Honest limits
+## Limits
 
 - The lab is a simulation. Firewalls, switches, hosts and Active Directory are small programs that accept the same commands and write the same log formats as the real products; no real device was used.
 - The behaviour model is trained on logs from the lab's own simulator. The numbers describe this lab, not a production network.

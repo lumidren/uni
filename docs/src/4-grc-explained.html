@@ -42,7 +42,7 @@
 <tr><td>Scope</td><td>personal data of individuals</td></tr>
 <tr><td>Measurable parameters</td><td>deadline to the authority: 72 hours</td></tr>
 </table>
-<p class="small">Honest note: the clause texts are short summaries written for this project, with the real clause numbers. They are not the official wording and not legal advice.</p>
+<p class="small">Note: the clause texts are short summaries written for this project, with the real clause numbers. They are not the official wording and not legal advice.</p>
 
 <h2>2.2 Asking questions</h2>
 <p>In the tab <b>Regulations</b> you can type a question, for example "How fast must we report a data breach?". The system finds the most relevant clauses by text similarity (TF-IDF, written in this project) and writes a short answer. The answer is built only from those retrieved clauses, and each part of it carries its clause citation. The citations listed under the answer are exactly the clauses that were retrieved, and each answer records whether every citation exists in the knowledge base. This pattern is called retrieval-augmented generation (RAG).</p>
@@ -359,7 +359,7 @@ combined effectiveness = 1 - (1 - a) x (1 - b) x (1 - c) ...</pre>
 <p class="q">Q33. Where could a language model influence a decision in GRC?</p>
 <p class="a">Nowhere that decides. Scores, BIA checks, the optimiser and approvals are plain code. A model can only phrase text from facts that the code gives it.</p>
 
-<h1>11. Honest limits</h1>
+<h1>11. Limits</h1>
 <ul>
 <li>Clause texts are summaries written for the project, not official texts. This is not legal advice.</li>
 <li>The PDF reader handles text PDFs. A scanned image would need OCR, which is not included.</li>

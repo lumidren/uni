@@ -50,7 +50,7 @@
 <h2>What you need</h2>
 <ul>
 <li>Python 3.12. Nothing else has to be installed. Mobius uses only the Python standard library.</li>
-<li>Microsoft Edge or Google Chrome. Mobius runs it invisibly to prove that an attack script really executes.</li>
+<li>Microsoft Edge or Google Chrome. Mobius runs it in the background to prove that a script injected during a test actually runs.</li>
 </ul>
 <h2>Steps</h2>
 <ol>
@@ -185,7 +185,7 @@
 <p>On Windows PowerShell, set the mode like this: <code>$env:MOBIUS_MODE = "standalone"</code>, then run the command.</p>
 <p>The Docker files are checked automatically on GitHub. On every push, GitHub builds the image and runs the full loop in three layouts: one container, four containers, and three standalone containers. All three pass.</p>
 
-<h1>8. The honest answer about AI</h1>
+<h1>8. What the AI does and does not do</h1>
 <p>Mobius uses two kinds of AI, and it is important to describe them correctly.</p>
 <ul>
 <li><b>Machine learning that it trains itself.</b> Blue's behaviour model is a logistic regression written in this project. It is trained on labelled logs from the lab. Its numbers are real measurements.</li>

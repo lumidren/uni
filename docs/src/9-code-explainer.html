@@ -94,7 +94,7 @@
 <h2>5.2 contracts.py: the frozen schemas</h2>
 <p>The four schema files in <span class="mono">mobius/core/schemas</span> define an asset profile, a finding, an incident and an event. <span class="mono">validate()</span> is a small JSON-Schema checker written for this project. On top of the schema, a finding must carry proof:</p>
 {{CODE:mobius/core/contracts.py#validate_finding}}
-<p><b>Why it matters.</b> This is the second lock on the "no unproven findings" rule. Even if a client skipped Red's own gate, GRC would answer 422 and store nothing.</p>
+<p>This is the second lock on the "no unproven findings" rule. Even if a client skipped Red's own gate, GRC would answer 422 and store nothing.</p>
 
 <h2>5.3 store.py: one SQLite file</h2>
 <p>Five tables: <span class="mono">docs</span> (every business record as a JSON document, keyed by kind and id), <span class="mono">events</span> (telemetry), <span class="mono">audit</span>, <span class="mono">seen</span> (idempotency keys), <span class="mono">outbox</span> (calls waiting for a peer), plus <span class="mono">meter</span> for AI usage. Idempotency is three outcomes:</p>

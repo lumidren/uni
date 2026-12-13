@@ -101,7 +101,7 @@ async function loginView() {
     h("div", { class: "login-hero" },
       brand(),
       h("div", {}, h("h1", {}, "Attack, defend and govern", h("br"), h("span", {}, "as one closed loop.")),
-        h("p", { class: "lead" }, "Red proves what is really exploitable. Blue detects it, explains the alert and contains it safely. GRC recalculates risk from that evidence."),
+        h("p", { class: "lead" }, "Red proves which weaknesses can actually be exploited. Blue detects it, explains the alert and contains it safely. GRC recalculates risk from that evidence."),
         h("div", { style: "margin-top:34px" }, ring.el)),
       sys),
     h("div", { class: "login-panel" },

@@ -130,7 +130,7 @@
 <li>It <b>replays Red's own proof of concept</b>. Before the rule the answer is HTTP 200. After the rule it must be HTTP 403.</li>
 <li>It sends a <b>normal request</b> to the same page, which must still work (HTTP 200).</li>
 </ol>
-<p>A patch counts as validated only if both checks pass. Blue also says honestly when a patch is not possible: logic flaws and access-control flaws look like normal requests, so a network filter cannot stop them, and they need a code fix. In the measured run, 11 findings were validated as patched and 9 were reported as "not patchable".</p>
+<p>A patch counts as validated only if both checks pass. Blue also reports when a patch is not possible: logic flaws and access-control flaws look like normal requests, so a network filter cannot stop them, and they need a code fix. In the measured run, 11 findings were validated as patched and 9 were reported as "not patchable".</p>
 {{FIG:11-blue-virtual-patch|Figure 2. Virtual patches with the result of replaying the proof of concept before and after.}}
 
 <h2>5.5 KPIs sent to GRC (API-04)</h2>
@@ -296,7 +296,7 @@
 <p class="q">Q28. What is concept drift, and what does your system do about it?</p>
 <p class="a">It is when new behaviour does not look like the training data. We test it with stealth variants. The system flags such windows as uncertain, raises a low-confidence incident for a person, and blocks automatic action. The model can be retrained from the Detection tab.</p>
 
-<h1>11. Honest limits</h1>
+<h1>11. Limits</h1>
 <ul>
 <li>Devices and logs are simulated. No real firewall, switch or domain controller was used.</li>
 <li>The model's numbers describe this lab's data.</li>

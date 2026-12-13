@@ -25,7 +25,7 @@
 <tr><td>2:40</td><td>Tab <b>Simulator</b>, click <b>Attack that spoofs the gateway address</b>. Back to <b>Incidents</b>.</td><td>"Now an attacker pretends to be our gateway, hoping we block it and cut ourselves off. The attack is detected, but the guardrail refuses the action."</td></tr>
 <tr><td>3:05</td><td>Simulator: choose <b>stealth (unseen variant)</b>, click <b>Kerberoasting</b>. Open the new incident.</td><td>"This is a slow version the model never saw. It is marked low confidence and sent to a person. No automatic action is taken when the system is unsure."</td></tr>
 <tr><td>3:30</td><td>Tab <b>Detection and model</b>. Move the threshold slider.</td><td>"On 433 test windows: 228 true positives, 195 true negatives, 1 false positive, 9 false negatives. Precision 99.6%, recall 96.2%. Moving the threshold shows the trade-off."</td></tr>
-<tr><td>3:55</td><td>Stay on the page.</td><td>"These numbers come from our simulated lab. The point is the method: explain every alert, protect critical assets, and escalate when unsure. Thank you."</td></tr>
+<tr><td>3:55</td><td>Stay on the page.</td><td>"These numbers come from our simulated lab. What we want to show is the method: explain every alert, protect critical assets, and escalate when unsure. Thank you."</td></tr>
 </table>
 
 <h1>3. GRC video (CNC 419), about four and a half minutes</h1>
@@ -54,11 +54,11 @@
 <tr><td>1:40</td><td>Click <b>Open trace timeline</b>. Click the filters one by one.</td><td>"One timeline, one exercise ID. Asset, Red exercise, verified finding, telemetry, Blue alert, response action, incident update, risk update, after-action review."</td></tr>
 <tr><td>2:20</td><td><b>Red operator console</b>, tab <b>Findings and chains</b>, then <b>Proof gate</b>.</td><td>(Red speaker) "Every finding here has a proof method. The gate shows the guesses that were discarded. Nothing unproven is exported."</td></tr>
 <tr><td>3:00</td><td><b>SOC workbench</b>, tab <b>Incidents</b>. Open the web incident.</td><td>(Blue speaker) "Blue did not know about the exercise tag when detecting. Here is why the alert fired, and here is the containment. On this Tier 1 asset a person approved it."</td></tr>
-<tr><td>3:40</td><td>Tab <b>Virtual patching</b>.</td><td>(Blue speaker) "Blue then protected Red's findings. Each patch was tested by replaying Red's own proof: 200 before, 403 after. Logic flaws are honestly marked as needing a code fix."</td></tr>
+<tr><td>3:40</td><td>Tab <b>Virtual patching</b>.</td><td>(Blue speaker) "Blue then protected Red's findings. Each patch was tested by replaying Red's own proof: 200 before, 403 after. Logic flaws are marked as needing a code fix."</td></tr>
 <tr><td>4:15</td><td><b>CISO and compliance portal</b>, tab <b>Risk register</b>. Open a risk with both badges.</td><td>(GRC speaker) "This risk shows Red evidence and Blue evidence. Likelihood rose because the exploit is proven. Residual fell because the response worked. The controls are marked as drifting until the code is fixed."</td></tr>
 <tr><td>4:50</td><td>Tab <b>Resilience</b>, after-action review.</td><td>(GRC speaker) "And the after-action review was written from those facts, waiting for the CISO's signature."</td></tr>
 <tr><td>5:15</td><td><b>Purple loop and trace</b>, tab <b>Evasion round</b>. Click <b>Start</b> (or show a finished one).</td><td>"For the bonus: three rounds. Red attacks, then changes its timing and encoding, then tries again after Blue adapted. Fifteen, sixteen, then nine findings. Blue detected every round."</td></tr>
 <tr><td>6:00</td><td>Sign in as <b>Platform Administrator</b>. Tab <b>Chaos and resilience</b>. Click <b>Run all fault-injection tests</b>.</td><td>"Finally resilience: duplicates, bad data, out-of-order events, an outage of GRC, an AI provider that times out. Thirteen of thirteen pass."</td></tr>
-<tr><td>6:30</td><td>Back to <b>Mission control</b>.</td><td>"One platform, three teams, one loop. Thank you."</td></tr>
+<tr><td>6:30</td><td>Back to <b>Mission control</b>.</td><td>"That is the whole platform: three teams working through one loop. Thank you."</td></tr>
 </table>
 <p class="small">Timing note: the evasion round takes about two minutes to run. For a live demo, start it before you begin speaking and return to it at the end, or show the result of a round you ran earlier.</p>

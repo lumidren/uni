@@ -20,7 +20,7 @@
 <h1>3. Cross-cutting questions and answers</h1>
 
 <h2>Integration and the closed loop</h2>
-<p class="q">Q1. Show me that the three subsystems are really integrated and not three demos side by side.</p>
+<p class="q">Q1. Show me that the three subsystems are actually integrated and not three demos side by side.</p>
 <p class="a">Run the closed loop and open the trace timeline. Every entry was written by a different subsystem and all carry the same exercise run ID. Then show cause and effect: the residual risk number in GRC changed at the second Red delivered a finding, and again at the second Blue reported containment. In split Docker mode these are calls between separate containers, and the CI log shows it.</p>
 
 <p class="q">Q2. What are the four cross-course APIs?</p>
@@ -174,8 +174,8 @@
 <tr><th>Block</th><th>Content</th></tr>
 <tr><td>1. Problem</td><td>Scanners miss logic flaws and report unproven findings. Multi-vendor SOCs suffer alert fatigue and opaque models. Risk registers go stale as soon as something is exploited. Today these are three tool families that do not share evidence.</td></tr>
 <tr><td>2. Customers</td><td>Buyer: the CISO of a regulated mid-size organisation (bank, payments, insurance, health). Users: application security engineers, SOC analysts, risk and compliance officers, auditors.</td></tr>
-<tr><td>3. Value proposition</td><td>One security nervous system that proves what is exploitable, contains threats with explanations a person can check, and updates risk and compliance from that evidence automatically.</td></tr>
-<tr><td>4. Solution and moat</td><td>Proof-based Red, explainable vendor-neutral Blue, standard-neutral GRC. The moat is the closed loop: a verified exploit moves a risk score and a budget decision with no re-typing.</td></tr>
+<tr><td>3. Value proposition</td><td>One platform that proves which weaknesses can be exploited, contains attacks with alerts a person can check, and updates risk and compliance from that evidence without manual re-entry.</td></tr>
+<tr><td>4. Solution and advantage</td><td>Proof-based Red, explainable vendor-neutral Blue, standard-neutral GRC. The advantage is the closed loop: a verified exploit moves a risk score and a budget decision with no re-typing.</td></tr>
 <tr><td>5. Key metrics</td><td>0 unverified findings exported. Precision 0.996 and recall 0.962 on the lab test set. Tagged attack detected in about 1 second. 13 of 13 resilience tests passing.</td></tr>
 <tr><td>6. Cost structure</td><td>Local engine: no cost per call. A full loop uses about 4,600 tokens, about USD 0.05 on an external model. SRS planning estimates for comparison: USD 0.18 per Red campaign, 0.01 per triage, 0.30 per regulation. Infrastructure: one small container per subsystem.</td></tr>
 <tr><td>7. Revenue</td><td>Yearly subscription in three plans (Starter, Professional, Enterprise) by number of assets and modules, plus usage add-ons. The plan limits are enforced in the product.</td></tr>

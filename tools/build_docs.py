@@ -79,7 +79,8 @@ def srs_rows(prefixes: str) -> str:
 
 
 def figure(name: str, caption: str) -> str:
-    return f"<figure><img src='../img/{name}.jpg' alt=''><figcaption>{caption}</figcaption></figure>"
+    ext = "png" if (ROOT / "docs" / "img" / f"{name}.png").exists() else "jpg"
+    return f"<figure><img src='../img/{name}.{ext}' alt=''><figcaption>{caption}</figcaption></figure>"
 
 
 def build(source: Path) -> bool:

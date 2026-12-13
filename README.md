@@ -141,6 +141,8 @@ A stand-alone explainer and technical report for the Red subsystem are not inclu
 
 Rebuild them with `py tools/build_docs.py`.
 
+A narrated walkthrough video, *Mobius - Explained* (about 17 minutes, 1080p), covers the same ground from the problem to the tests. It is too large for the repository; [`tools/video`](tools/video) holds everything needed to rebuild it.
+
 ## Repository map
 
 ```

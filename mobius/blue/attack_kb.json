@@ -1,0 +1,177 @@
+{
+  "_note": "Short technique summaries written for this project, keyed by MITRE ATT&CK technique ID. Used as the retrieval corpus for alert triage.",
+  "techniques": [
+    {
+      "id": "T1558.003",
+      "name": "Kerberoasting",
+      "tactic": "Credential Access",
+      "summary": "An attacker with any domain account requests Kerberos service tickets for accounts that have a service principal name, then cracks the ticket offline to recover the service account password. Weak RC4 encrypted tickets and many ticket requests for different services from one workstation are the classic sign.",
+      "detect": "Windows event 4769 with ticket encryption type 0x17, many distinct service names from one source in a short time.",
+      "contain": [
+        "isolate_host",
+        "disable_user"
+      ],
+      "recover": "Reset the passwords of the requested service accounts to long random values and enforce AES-only Kerberos."
+    },
+    {
+      "id": "T1110.003",
+      "name": "Password Spraying",
+      "tactic": "Credential Access",
+      "summary": "One or two common passwords are tried against many different accounts so that no single account reaches the lockout threshold. Failed logon events for many usernames from one source address.",
+      "detect": "Windows event 4625 for many distinct accounts from one source, few attempts per account.",
+      "contain": [
+        "block_ip"
+      ],
+      "recover": "Force a password change for any account that logged on from the source afterwards, and enable multi-factor authentication."
+    },
+    {
+      "id": "T1557.002",
+      "name": "ARP Cache Poisoning",
+      "tactic": "Credential Access, Collection",
+      "summary": "A device on the local network answers ARP requests for the gateway address with its own MAC address so that traffic flows through it. This is an adversary in the middle position used to capture credentials.",
+      "detect": "Dynamic ARP Inspection violations on a switch port, especially claims for the default gateway address.",
+      "contain": [
+        "isolate_host"
+      ],
+      "recover": "Shut the offending switch port, clear ARP caches, and enable DHCP snooping with Dynamic ARP Inspection on all access VLANs."
+    },
+    {
+      "id": "T1071.004",
+      "name": "Application Layer Protocol: DNS",
+      "tactic": "Command and Control",
+      "summary": "Data or commands are hidden inside DNS queries and answers. Tunnelled names are long, look random, and arrive in large numbers under a single parent domain, often using TXT records.",
+      "detect": "High volume of DNS queries with long high-entropy first labels to one domain.",
+      "contain": [
+        "isolate_host",
+        "block_ip"
+      ],
+      "recover": "Block the parent domain at the resolver, image the host, and review what data it could reach."
+    },
+    {
+      "id": "T1021.002",
+      "name": "Remote Services: SMB/Windows Admin Shares",
+      "tactic": "Lateral Movement",
+      "summary": "With valid credentials an attacker connects to administrative shares on other hosts over SMB to copy tools and run commands. One workstation logging on to several servers within minutes is unusual for a normal user.",
+      "detect": "Network logons (type 3) from one source to many hosts, firewall connections to port 445.",
+      "contain": [
+        "isolate_host",
+        "disable_user"
+      ],
+      "recover": "Reset the credentials used, review each destination host for new services or files."
+    },
+    {
+      "id": "T1053.003",
+      "name": "Scheduled Task/Job: Cron",
+      "tactic": "Persistence, Privilege Escalation",
+      "summary": "A cron entry is added so that an attacker's command runs again on a schedule or after a reboot. Writes to /etc/cron.d by an interactive root shell that was opened by a non-administrator are a strong sign.",
+      "detect": "auditd watch on cron directories, preceded by sudo to a root shell.",
+      "contain": [
+        "isolate_host",
+        "disable_user"
+      ],
+      "recover": "Remove the cron entry, rotate the user's credentials and SSH keys, and compare the host against a known good baseline."
+    },
+    {
+      "id": "T1548.003",
+      "name": "Abuse Elevation Control Mechanism: Sudo",
+      "tactic": "Privilege Escalation",
+      "summary": "A user who is allowed to run some commands with sudo uses it to obtain an unrestricted root shell.",
+      "detect": "sudo log lines where the command is a shell and the target user is root.",
+      "contain": [
+        "disable_user"
+      ],
+      "recover": "Tighten the sudoers file to named commands without shell escapes."
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "tactic": "Execution",
+      "summary": "A shell process is connected to a remote address so the attacker can type commands (reverse shell). Shell processes do not normally open outbound network connections to the internet.",
+      "detect": "auditd connect records from bash, sh or python to external addresses, matched with firewall connection logs.",
+      "contain": [
+        "isolate_host",
+        "block_ip"
+      ],
+      "recover": "Kill the process, block the destination, and rebuild the host if root was obtained."
+    },
+    {
+      "id": "T1546.003",
+      "name": "Event Triggered Execution: WMI Event Subscription",
+      "tactic": "Persistence",
+      "summary": "A WMI event filter, an event consumer and a binding are created so that a command runs whenever a system event occurs. It survives reboots and leaves no file in the usual startup locations.",
+      "detect": "Sysmon events 19, 20 and 21 close together on one host.",
+      "contain": [
+        "isolate_host"
+      ],
+      "recover": "Remove the filter, consumer and binding, and investigate how the attacker gained administrator rights."
+    },
+    {
+      "id": "T1059.001",
+      "name": "Command and Scripting Interpreter: PowerShell",
+      "tactic": "Execution",
+      "summary": "PowerShell is launched with hidden windows and encoded commands to run attacker code without writing a script file.",
+      "detect": "Process creation with -EncodedCommand, -NoProfile and hidden window flags.",
+      "contain": [
+        "isolate_host"
+      ],
+      "recover": "Enable script block logging and constrained language mode."
+    },
+    {
+      "id": "T1547.001",
+      "name": "Boot or Logon Autostart Execution: Registry Run Keys",
+      "tactic": "Persistence",
+      "summary": "A value is added under a Run registry key so a program starts each time the user logs on.",
+      "detect": "Sysmon event 13 for CurrentVersion\\Run keys pointing to user-writable paths.",
+      "contain": [
+        "isolate_host"
+      ],
+      "recover": "Delete the value and the file it points to."
+    },
+    {
+      "id": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "tactic": "Initial Access",
+      "summary": "An internet-facing web application or API is attacked with injection payloads such as SQL injection, cross-site scripting or server-side request forgery to gain access or data. Bursts of requests with script tags, UNION SELECT, sleep functions or internal addresses from one source.",
+      "detect": "Web server and WAF logs with injection patterns, high error ratios and many distinct paths from one address.",
+      "contain": [
+        "block_ip",
+        "virtual_patch"
+      ],
+      "recover": "Deploy a virtual patch for the vulnerable parameter, then fix the code and retest."
+    },
+    {
+      "id": "T1071.001",
+      "name": "Application Layer Protocol: Web Protocols",
+      "tactic": "Command and Control",
+      "summary": "Malware talks to its controller over HTTP or HTTPS, often to an unusual port or a newly seen address.",
+      "detect": "Outbound connections from servers to external addresses on uncommon ports.",
+      "contain": [
+        "block_ip",
+        "isolate_host"
+      ],
+      "recover": "Block the destination and investigate the process that opened the connection."
+    },
+    {
+      "id": "T1110",
+      "name": "Brute Force",
+      "tactic": "Credential Access",
+      "summary": "Repeated password guesses against one account. Unlike spraying, the failures concentrate on a single username.",
+      "detect": "Many logon failures for one account.",
+      "contain": [
+        "block_ip"
+      ],
+      "recover": "Lock the account and require a password reset."
+    },
+    {
+      "id": "T1552.005",
+      "name": "Unsecured Credentials: Cloud Instance Metadata API",
+      "tactic": "Credential Access",
+      "summary": "An attacker makes the server request its own internal metadata service and reads the temporary credentials it returns. It is usually reached through server-side request forgery, so the request comes from the server's own address to an internal only path.",
+      "detect": "Requests to internal metadata paths that originate from the application server itself.",
+      "contain": [
+        "virtual_patch"
+      ],
+      "recover": "Rotate the credentials the metadata service exposed, block the vulnerable URL parameter with a virtual patch, and stop the fetcher following redirects."
+    }
+  ]
+}

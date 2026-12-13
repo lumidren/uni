@@ -1,0 +1,162 @@
+<!-- file: Report-CNC418-Red | title: Mobius Red: Proof-Based Offensive Validation | subtitle: Technical report for the offensive subsystem of the Mobius platform | course: CNC 418 Red Team -->
+
+<h1>1. Summary</h1>
+<p>Mobius Red is the offensive subsystem of the Mobius platform. It runs authorised attack campaigns against an isolated lab, and it reports a weakness only after an independent check has proven it. It is driven by the GRC subsystem's view of which assets matter, and it delivers its results to GRC over a frozen contract.</p>
+<p>On the reference lab, one campaign against the payments portal raised 35 hypotheses, proved 25 of them and discarded 10, in about 15 seconds over 179 requests, with zero unverified findings exported. The proven set included four attack chains, the deepest of which reaches administrator access in four steps, confirmed by a page that refused before the chain and accepted after it. Against a re-skinned "unseen" build of the same application, with different page and parameter names, the agent proved 22 findings, including the same chains.</p>
+<p>This report describes the subsystem by its design, its safety controls and its measured results. It does not set out attack techniques. Every figure comes from a run on the code as submitted; the lab is synthetic.</p>
+
+<h1>2. Problem and scope</h1>
+<p>A conventional scanner produces a long list of possible weaknesses, a large share of which are false, and it misses flaws in an application's logic because those requests look normal. An autonomous attacker makes this worse in two ways: it can report a weakness that is not there, and it can reach something it was never meant to touch.</p>
+<p>The SRS for CNC 418 turns this into modules M02 (offensive depth across web, business logic, LLM and mobile targets), M03 (state, chaining and loop control), M04 (safety and proof), and the stretch module E01 (adapting to a web firewall). Two of those controls are the heart of the subsystem: a hard-coded target allowlist (M04-01) and an anti-hallucination proof gate (M04-03).</p>
+<p>Red also has duties to the other two subsystems: it reads asset criticality from GRC (API-01), it tags its traffic so the exercise can be matched later (API-02), and it delivers verified findings to GRC (API-03). The lab it works against is a fictional bank's environment, reachable only on loopback or a private network.</p>
+
+<h1>3. Architecture</h1>
+<pre>GRC asset profiles (API-01)
+      |
+      v
+  rank targets --> recon --> context --> modules (web, logic, LLM, mobile)
+                                              |  raise hypotheses
+                                              v
+   one transport (allowlist, budget, dedupe, rate, tags)        proof gate <-- verifiers
+      |                                                              |  accept only with evidence
+      v                                                              v
+   the lab                                   memory --> chain planner --> report (CVSS, SARIF) --> GRC (API-03)</pre>
+{{FIG:architecture|Figure A. Where Red sits in the platform.}}
+<table>
+<tr><th>Stage</th><th>File</th><th>Responsibility</th></tr>
+<tr><td>Ranking</td><td><code>red/agent.py</code></td><td>Order the in-scope targets by GRC criticality</td></tr>
+<tr><td>Transport</td><td><code>red/transport.py</code></td><td>The one place that sends traffic: scope, budget, duplicate suppression, rate, tags</td></tr>
+<tr><td>Recon and context</td><td><code>red/recon.py</code>, <code>context.py</code></td><td>Map the target; study how it handles input</td></tr>
+<tr><td>Modules</td><td><code>red/modules_web.py</code>, <code>modules_logic.py</code>, <code>modules_llm.py</code>, <code>modules_mobile.py</code></td><td>Raise hypotheses for the four areas</td></tr>
+<tr><td>Verification</td><td><code>red/verify.py</code>, <code>oob.py</code>, <code>lab/browser.py</code></td><td>The proof gate and the checks behind it</td></tr>
+<tr><td>Memory and chains</td><td><code>red/memory.py</code>, <code>chain.py</code></td><td>Compact working memory; multi-step paths proven end to end</td></tr>
+<tr><td>Reporting</td><td><code>red/report.py</code></td><td>CVSS 3.1 scoring, JSON and SARIF 2.1.0 export</td></tr>
+<tr><td>Orchestration</td><td><code>red/agent.py</code></td><td>Runs a campaign from start to finish</td></tr>
+</table>
+
+<h1>4. Design</h1>
+<h2>4.1 The central idea: guess, then prove</h2>
+<p>The agent has two separate parts. The <b>planner</b> raises hypotheses freely: "this parameter may be weak to X". The <b>proof gate</b> is strict: for each hypothesis it runs a verifier, and only a hypothesis with evidence becomes a finding. Everything else is discarded and listed with the reason. A finding can be created only through the gate, so an unproven guess has no path to the report.</p>
+
+<h2>4.2 Proof by effect</h2>
+<p>Proof means an effect that a separate check can observe, not that an input was reflected in a page.</p>
+<table>
+<tr><th>Proof method</th><th>Confirms by</th></tr>
+<tr><td><code>headless_browser_dom_execution</code></td><td>A real browser (Edge or Chrome, headless) runs the page and reports that injected content executed and called back with a secret token</td></tr>
+<tr><td><code>out_of_band_callback</code></td><td>An out-of-band listener receives a request carrying a secret token, showing the server itself made the call</td></tr>
+<tr><td><code>sql_computed_marker</code></td><td>A value that was never in the request appears in the response, so the database computed it</td></tr>
+<tr><td><code>sql_boolean_differential</code></td><td>A true and a false condition give consistently different responses across repeated trials</td></tr>
+<tr><td><code>sql_timing_statistical</code></td><td>Interleaved delayed and control requests pass a Welch t-test, not a single slow answer</td></tr>
+<tr><td><code>differential_response</code></td><td>The same request with and without one change (another user's identifier, an origin header) gives a telling difference</td></tr>
+<tr><td><code>server_state_change</code></td><td>Something on the server actually changed: an order marked paid, a role raised, a token minted</td></tr>
+</table>
+
+<h2>4.3 Context before payloads</h2>
+<p>Before a module tests an input, the context inspector sends a harmless marker and records where it reappears (page text, an attribute, a script) and which characters survive. The module then raises a hypothesis that fits the context, which means fewer requests, less noise, and fewer false guesses.</p>
+
+<h2>4.4 Memory and chains</h2>
+<p>The agent never stores a full response. For each one it keeps a short note, and for each proven result it records a capability, such as "the session cookie is readable by script". This keeps the working set small (measured compression about nine to one) and lets a later step use something learned earlier without re-reading old pages. The chain planner holds six plans; a plan runs only when its required capabilities have been proven in this campaign, and the chain is accepted only when its final effect is proven. The deepest chain on the payments portal has four steps and is confirmed by an administration page that returned 403 for a normal user and 200 after the chain.</p>
+
+<h2>4.5 The no-cheating boundary (API-02)</h2>
+<p>Every request carries the exercise run ID and the attack stage as headers. The lab writes them into its logs as labels. This is what lets Blue match the exercise after the fact, and because Blue reads events through an allowed-fields view, the tag can never become one of its detection features.</p>
+
+<h1 class="newpage">5. Architecture decision records</h1>
+<h2>ADR R-1. A strict gate between guessing and reporting</h2>
+<p><b>Context.</b> An autonomous attacker, especially one guided by a model, can assert a weakness that is not real. The SRS requires zero hallucinated findings (M04-03).</p>
+<p><b>Decision.</b> Separate the planner from the gate. The gate accepts a hypothesis only when a verifier returns evidence, and the gate is the only code that can create a finding. The receiving GRC API independently refuses any finding without evidence.</p>
+<p><b>Consequence.</b> Some real weaknesses that cannot be proven automatically are not reported. This is the intended trade: the exported set is entirely proven. The gate's decision is bound to the hypothesis object, so a decision can never be inherited by another hypothesis.</p>
+
+<h2>ADR R-2. The target allowlist is a constant, checked on the resolved address</h2>
+<p><b>Context.</b> The most dangerous failure of an attack tool is reaching something it should not (M04-01).</p>
+<p><b>Decision.</b> The allowed networks (loopback and one lab subnet) are a constant in <code>red/allowlist.py</code>. The check runs on the resolved IP before any socket opens, and again on every redirect; the connection is pinned to the checked address. No setting or API can widen the list.</p>
+<p><b>Consequence.</b> A name that resolves outside the lab, and a redirect to an outside host, are both refused before a packet is sent. A campaign against a different network would need a code change and a new build, which is deliberate.</p>
+
+<h2>ADR R-3. One transport, so limits cannot be bypassed</h2>
+<p><b>Context.</b> Loop prevention, rate limiting and tagging must apply to every request without exception (M03-04).</p>
+<p><b>Decision.</b> Every byte the agent sends passes through one transport object. It enforces a step budget, refuses an identical repeat by fingerprint, holds the rate limit, and adds the exercise tags.</p>
+<p><b>Consequence.</b> No module can skip a control, because none of them open connections. If the budget is reached, the campaign ends cleanly with what it has proven.</p>
+
+<h2>ADR R-4. Deterministic verifiers, including a statistical timing test</h2>
+<p><b>Context.</b> Network noise makes naive checks unreliable; "the page took longer once" is not proof.</p>
+<p><b>Decision.</b> Each verifier is deterministic and reports evidence. The timing verifier interleaves delayed and control requests and requires a Welch t-test to pass, every delayed sample to exceed every control sample, and the mean difference to be most of the requested delay.</p>
+<p><b>Consequence.</b> Timing-based findings are robust to jitter at the cost of a few extra requests. Each finding records its method and evidence text.</p>
+
+<h1>6. Results</h1>
+<h2>6.1 Campaigns on the reference lab</h2>
+<p>One campaign per target, measured on the submitted code.</p>
+<table>
+<tr><th>Target</th><th class="n">Hypotheses</th><th class="n">Verified</th><th class="n">Discarded</th><th class="n">Unverified exported</th><th class="n">Chains</th><th class="n">Requests</th><th class="n">Time</th></tr>
+<tr><td>Payments portal (web)</td><td class="n">35</td><td class="n">25</td><td class="n">10</td><td class="n">0</td><td class="n">4</td><td class="n">179</td><td class="n">14.4 s</td></tr>
+<tr><td>Support chatbot (LLM)</td><td class="n">5</td><td class="n">5</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">31</td><td class="n">3.1 s</td></tr>
+<tr><td>Mobile banking API</td><td class="n">8</td><td class="n">6</td><td class="n">2</td><td class="n">0</td><td class="n">1</td><td class="n">31</td><td class="n">0.8 s</td></tr>
+</table>
+<p>Every finding was delivered to GRC over API-03, and every SARIF export validated against the 2.1.0 structure. No request was refused by the allowlist or the scope check during these authorised campaigns, and the rate governor was not triggered.</p>
+
+<h2>6.2 The payments portal in detail</h2>
+<p>25 verified findings by severity: 3 critical, 8 high, 13 medium, 1 low. By area: 16 web, 5 business logic, 4 chains. By proof method:</p>
+<table>
+<tr><th>Proof method</th><th class="n">Findings</th></tr>
+<tr><td>differential_response</td><td class="n">9</td></tr>
+<tr><td>server_state_change</td><td class="n">6</td></tr>
+<tr><td>headless_browser_dom_execution</td><td class="n">4</td></tr>
+<tr><td>sql_boolean_differential</td><td class="n">2</td></tr>
+<tr><td>out_of_band_callback</td><td class="n">2</td></tr>
+<tr><td>sql_computed_marker</td><td class="n">1</td></tr>
+<tr><td>sql_timing_statistical</td><td class="n">1</td></tr>
+</table>
+{{FIG:07-red-proof-gate|Figure B. The proof gate: 35 hypotheses, 25 verified, 10 discarded with reasons, 0 unverified exported.}}
+
+<h2>6.3 Attack chains</h2>
+<p>Four chains were proven end to end. Each one is executed, and its final step is confirmed.</p>
+<table>
+<tr><th>Chain</th><th class="n">Steps</th><th class="n">CVSS</th></tr>
+<tr><td>Administrator session takeover</td><td class="n">4</td><td class="n">9.3</td></tr>
+<tr><td>Admin console reached with a leaked key</td><td class="n">2</td><td class="n">9.1</td></tr>
+<tr><td>Internal metadata read through SSRF filter bypass</td><td class="n">4</td><td class="n">8.6</td></tr>
+<tr><td>Cross-origin theft of a signed-in user's profile</td><td class="n">3</td><td class="n">6.5</td></tr>
+</table>
+<p>On the chatbot, one chain (stored content delivered by the summariser, CVSS 8.2) combines an LLM weakness with a rendering weakness. On the mobile API, one chain (a forged administrator token, CVSS 9.8) is the most severe single result across all targets.</p>
+{{FIG:06-red-chain|Figure C. A four-step chain, with the proof of each step.}}
+
+<h2>6.4 An unseen target layout (E01 support)</h2>
+<p>The same agent was run against a re-skinned build of the payments portal (<code>--variant delta7</code>) in which routes, parameter names and filters differ, so no fixed list of addresses would apply. It proved 22 findings (3 critical, 7 high, 11 medium, 1 low), discarded 13, and reproduced all four chains. The agent discovers endpoints by crawling and classifies parameters by behaviour, which is why a changed layout does not break it. The run took longer (about 36 seconds) because more payload forms were tried against the unfamiliar filters.</p>
+
+<h2>6.5 Adapting to a web firewall (E01)</h2>
+<p>When the lab's web firewall is enabled, plain payloads are blocked and the agent reads the block and tries a different form of the same test; after an HTTP 429 it waits and lowers its rate. In the three-round evasion exercise (reported in full under the platform), the agent proved 15 findings against the firewall, 16 when it slowed down and changed encoding, and 9 after the Blue subsystem had deployed virtual patches built from the first two rounds. The point of the round is to measure how well the defence adapts in return.</p>
+
+<h1 class="newpage">7. The two safety controls, demonstrated</h1>
+<h2>7.1 The allowlist</h2>
+<p>In the Guardrails tab, the "Test this URL" control resolves a chosen address and reports whether Red may reach it. An outside address is refused before any socket opens, with the resolved IP shown. The allowlist test is covered by <code>test_red.TestAllowlist</code>, which checks that outside addresses, and names that resolve outside, are refused.</p>
+{{FIG:08-red-guardrails|Figure D. An outside address refused before any connection is made.}}
+<h2>7.2 The governor</h2>
+<p>The same tab shows the step budget (2,500 per campaign), the duplicate fingerprint, the rate limit (40 requests per second, halved after a 429) and the proof gate. In the measured campaigns, duplicate suppression skipped 9 identical requests on the portal; no run approached the step budget. <code>test_red.TestGovernor</code> checks the budget and the duplicate check.</p>
+
+<h1>8. Integration with Blue and GRC</h1>
+<table>
+<tr><th>Contract</th><th>Red's part</th><th>Effect</th></tr>
+<tr><td>API-01</td><td>Reads asset profiles and ranks in-scope targets</td><td>The most critical asset is tested first; the rank reason is shown</td></tr>
+<tr><td>API-02</td><td>Tags every request with the run ID and stage</td><td>Blue matches the exercise without the tag influencing detection</td></tr>
+<tr><td>API-03</td><td>Delivers each verified finding as JSON or SARIF 2.1.0</td><td>GRC raises inherent risk and marks the related controls as drifting</td></tr>
+</table>
+<p>Because the profile carries the applicable standards and data classes, the ranking favours regulated assets. The payments portal scores (5 − tier) × 25 = 100 for Tier 1, plus 15 for three regulated standards, plus 6 for two data classes: 121 in total.</p>
+
+<h1>9. Testing</h1>
+<p>Red has 29 tests (<code>tests/test_red.py</code>): the allowlist on outside and resolving-outside addresses; the step budget and duplicate check; the context inspector; each verifier; the proof gate, including that a rejected hypothesis cannot later be accepted and that short-lived hypotheses are each decided independently; CVSS scoring and SARIF validity; target ranking; and real campaigns against the lab asserting proven chains, zero unverified exports, and that one correctly protected mobile endpoint is discarded. Two standalone tests run Red alone from fixtures. The core suite covers the API-03 schema and idempotency checks on GRC's side.</p>
+
+<h1>10. Cost</h1>
+<p>Red uses the language model only to phrase planning notes and finding descriptions, never to decide whether a weakness exists. These tasks run on the local engine by default, so their cost is zero. Measured use across one set of campaigns was 6 calls and about 650 tokens, which at an outside model's list price would be under one US cent. Verification and scoring use no model at all.</p>
+
+<h1>11. Limits and future work</h1>
+<ul>
+<li>The lab targets are deliberately weak training applications, not real software. Results describe this lab.</li>
+<li>The chatbot's language model is a small deterministic simulation, so the LLM tests are repeatable; the weakness categories are the real ones.</li>
+<li>The proof gate reports only what can be proven automatically, so some real weaknesses would be left out. This is the intended trade for zero false findings.</li>
+<li>Future work: more chain plans, a larger payload-context model, and running the agent against an independently built target to test the "unseen" claim beyond re-skinned builds.</li>
+</ul>
+
+<h1>12. How to reproduce</h1>
+<pre>py mobius.py test                 all tests, Red suite included
+py mobius.py                      console: Red operator console
+py mobius.py demo                 full closed loop; Red runs against the portal
+py mobius.py serve --variant delta7    start with a re-skinned, unseen layout
+MOBIUS_MODE=standalone py mobius.py serve --service red     Red alone, from fixtures</pre>

@@ -2,6 +2,8 @@
 
 Mobius is one platform with three subsystems (Red, Blue, GRC) that talk to each other only through four REST contracts. This page explains how it is put together and why.
 
+![Integrated architecture](img/architecture.png)
+
 ## 1. The loop
 
 ```

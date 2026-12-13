@@ -48,6 +48,7 @@
 <p class="a">The Docker files are verified in GitHub Actions on every push: one container, four containers on the lab network, and three standalone containers. Each layout runs a smoke test that drives the real flow. Docker was not run on the development laptop, and we say so.</p>
 
 <h2>Architecture</h2>
+{{FIG:architecture|The integrated architecture. Be ready to draw this from memory.}}
 <p class="q">Q10. Describe the architecture in layers.</p>
 <p class="a">Five layers. User experience: the web console. Business services: the Red, Blue and GRC engines. Identity, safety and governance: sign-on, roles, allowlist, proof gate, guardrails, signed approvals, audit. Intelligence: the model, explanations, retrieval, planners, calculators. Integration and storage: the API server, contract validation, normaliser, SARIF, database.</p>
 

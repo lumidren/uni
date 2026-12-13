@@ -80,6 +80,8 @@ The console has a dark and a light theme (button at the top right). Any page and
 
 ## How it is built
 
+![Architecture](docs/img/architecture.png)
+
 ```
         API-01 asset criticality                     API-03 verified findings
   GRC ───────────────────────────► Red ──────────────────────────────────────► GRC

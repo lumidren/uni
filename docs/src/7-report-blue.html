@@ -11,6 +11,7 @@
 <p>The lab is a fictional bank with 17 assets. Firewalls, switches, hosts and the directory server are simulators that write the vendors' log formats and accept the vendors' kinds of command.</p>
 
 <h1>3. Architecture</h1>
+{{FIG:architecture|Figure A. Where Blue sits in the platform.}}
 <pre>sources                 collect           understand                 decide                   act
 FortiGate  --+
 Cisco      --+   API  /  UDP syslog   normaliser --> events --> rules (10)        --+

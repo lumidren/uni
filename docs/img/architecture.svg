@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Mobius integrated architecture">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <style>
+      .t{font-size:15px;font-weight:700;fill:#0f172a} .s{font-size:11.5px;fill:#475569} .l{font-size:11px;fill:#334155;font-family:Consolas,monospace}
+      .h{font-size:10.5px;font-weight:700;letter-spacing:1.2px;fill:#64748b} .box{fill:#fff;stroke:#cbd5e1;stroke-width:1.2} .ar{stroke:#475569;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect width="1120" height="700" fill="#f8fafc"/>
+
+  <text x="30" y="34" class="h">LAYER 1 · USER EXPERIENCE</text>
+  <rect x="30" y="44" width="1060" height="62" rx="10" class="box"/>
+  <text x="50" y="70" class="t">Web console</text>
+  <text x="50" y="90" class="s">Mission control · Purple loop and trace · Red operator console · SOC workbench · CISO and compliance portal · Admin and FinOps</text>
+
+  <text x="30" y="134" class="h">LAYER 3 · IDENTITY, SAFETY, GOVERNANCE  +  LAYER 5 · INTEGRATION</text>
+  <rect x="30" y="144" width="1060" height="58" rx="10" class="box"/>
+  <text x="50" y="168" class="t">API gateway  /api/v1</text>
+  <text x="50" y="188" class="s">signed SSO token → role check (RBAC) → JSON Schema validation (HTTP 422) → handler → append-only hash-chained audit log → latency sample</text>
+  <line x1="560" y1="106" x2="560" y2="144" class="ar" marker-end="url(#a)"/>
+
+  <text x="200" y="232" class="h">LAYER 2 · BUSINESS SERVICES  +  LAYER 4 · INTELLIGENCE</text>
+
+  <rect x="30" y="244" width="290" height="230" rx="12" fill="#fff5f5" stroke="#e5484d" stroke-width="1.6"/>
+  <text x="48" y="270" class="t">RED · CNC 418</text>
+  <text x="48" y="294" class="s">recon → hypothesis → verifier → finding</text>
+  <text x="48" y="316" class="s">one transport: allowlist, step budget,</text>
+  <text x="48" y="332" class="s">duplicate check, rate governor, tags</text>
+  <text x="48" y="354" class="s">memory and chain planner</text>
+  <text x="48" y="376" class="s">proof gate: no proof, no finding</text>
+  <text x="48" y="398" class="s">CVSS 3.1, JSON and SARIF 2.1.0</text>
+  <text x="48" y="452" class="l">mobius/red</text>
+
+  <rect x="415" y="244" width="290" height="230" rx="12" fill="#f0fdf7" stroke="#10a877" stroke-width="1.6"/>
+  <text x="433" y="270" class="t">GRC · CNC 419</text>
+  <text x="433" y="294" class="s">8 frameworks as clauses, PDF ingestion</text>
+  <text x="433" y="316" class="s">mapping with rationale, conflicts, gaps, drift</text>
+  <text x="433" y="338" class="s">risk register, 6 methodologies, ALE</text>
+  <text x="433" y="360" class="s">treatment, exact optimiser, signed sign-off</text>
+  <text x="433" y="382" class="s">BIA rule, sites, SLA audit, breach clocks</text>
+  <text x="433" y="404" class="s">after-action review, traceability graph</text>
+  <text x="433" y="452" class="l">mobius/grc</text>
+
+  <rect x="800" y="244" width="290" height="230" rx="12" fill="#f1f7ff" stroke="#2f7de6" stroke-width="1.6"/>
+  <text x="818" y="270" class="t">BLUE · CNC 411</text>
+  <text x="818" y="294" class="s">5 parsers → one canonical event</text>
+  <text x="818" y="316" class="s">10 rules + behaviour model + novelty check</text>
+  <text x="818" y="338" class="s">exact SHAP explanation, ATT&amp;CK retrieval</text>
+  <text x="818" y="360" class="s">SOAR: intents → 5 vendor drivers</text>
+  <text x="818" y="382" class="s">guardrails, tiered human approval</text>
+  <text x="818" y="404" class="s">virtual patch validated by replay</text>
+  <text x="818" y="452" class="l">mobius/blue</text>
+
+  <line x1="175" y1="202" x2="175" y2="244" class="ar" marker-end="url(#a)"/>
+  <line x1="560" y1="202" x2="560" y2="244" class="ar" marker-end="url(#a)"/>
+  <line x1="945" y1="202" x2="945" y2="244" class="ar" marker-end="url(#a)"/>
+
+  <!-- the four contracts: every one is a direct call between neighbours -->
+  <line x1="413" y1="312" x2="324" y2="312" class="ar" marker-end="url(#a)" stroke="#10a877"/>
+  <text x="367" y="303" class="l" text-anchor="middle">API-01</text><text x="367" y="327" class="s" text-anchor="middle">criticality</text>
+  <line x1="322" y1="392" x2="411" y2="392" class="ar" marker-end="url(#a)" stroke="#e5484d"/>
+  <text x="367" y="383" class="l" text-anchor="middle">API-03</text><text x="367" y="407" class="s" text-anchor="middle">findings</text>
+  <line x1="707" y1="312" x2="796" y2="312" class="ar" marker-end="url(#a)" stroke="#10a877"/>
+  <text x="752" y="303" class="l" text-anchor="middle">API-01</text><text x="752" y="327" class="s" text-anchor="middle">criticality</text>
+  <line x1="798" y1="392" x2="709" y2="392" class="ar" marker-end="url(#a)" stroke="#2f7de6"/>
+  <text x="752" y="383" class="l" text-anchor="middle">API-04</text><text x="752" y="407" class="s" text-anchor="middle">incidents</text>
+
+  <!-- lab -->
+  <text x="330" y="518" class="h">ISOLATED LAB · LOOPBACK OR DOCKER NETWORK 172.28.0.0/24</text>
+  <rect x="30" y="528" width="1060" height="78" rx="10" class="box"/>
+  <text x="50" y="554" class="t">Targets and devices (simulated)</text>
+  <text x="50" y="574" class="s">web shop · support chatbot · mobile API · perimeter (edge firewall + WAF)</text>
+  <text x="50" y="592" class="s">FortiGate REST · Cisco CLI · Linux agent · Windows agent · Active Directory · log simulator</text>
+  <line x1="120" y1="474" x2="120" y2="528" class="ar" marker-end="url(#a)" stroke="#e5484d"/>
+  <text x="130" y="498" class="l">API-02 tagged traffic</text>
+  <line x1="860" y1="528" x2="860" y2="474" class="ar" marker-end="url(#a)" stroke="#2f7de6"/>
+  <text x="850" y="498" class="l" text-anchor="end">logs</text>
+  <line x1="990" y1="474" x2="990" y2="528" class="ar" marker-end="url(#a)" stroke="#2f7de6"/>
+  <text x="1000" y="498" class="l">commands</text>
+
+  <text x="30" y="634" class="h">PERSISTENCE AND SHARED SERVICES</text>
+  <rect x="30" y="644" width="1060" height="40" rx="10" class="box"/>
+  <text x="50" y="669" class="s">SQLite document store · events · audit chain · idempotency keys · outbox and replay · AI router (local engine by default; Ollama and Anthropic adapters with fallback)</text>
+</svg>

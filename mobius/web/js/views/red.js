@@ -1,6 +1,6 @@
 // Red Operator Console (CNC 418)
 import { h, mount, api, can, act, toast, card, tile, pageHead, table, tabs, kv, severity, status, tier, tags, mono, fmt, note, jobLog, drawer, badge, empty } from "../core.js";
-import { barList } from "../charts.js";
+import { barList, donut, chainFlow } from "../charts.js";
 
 let currentRun = null;
 
@@ -11,9 +11,8 @@ function findingDrawer(f) {
       note(v.evidence, "good"),
       kv([["Proof method", mono(v.method)], ["Confidence", v.confidence], ["Why the planner suspected it", f.hypothesis],
         ["Asset", f.asset_hostname], ["Endpoint", mono(`${f.endpoint.method || ""} ${f.endpoint.path || ""}`)], ["Parameter", mono(f.endpoint.param || "-")]]))),
-    f.chain_steps.length ? card(`Attack chain (${f.chain_steps.length} steps)`, h("ol", { class: "steps" }, f.chain_steps.map((s) =>
-      h("li", {}, h("b", {}, s.title), s.technique && [" ", h("span", { class: "tag" }, s.technique)], h("div", { class: "muted" }, s.result),
-        s.finding_ref && h("div", { class: "faint small" }, "built on finding ", mono(fmt.short(s.finding_ref))))))) : null,
+    f.chain_steps.length ? card(`Attack chain (${f.chain_steps.length} steps)`, chainFlow(f.chain_steps.map((s) =>
+      ({ title: s.title, text: s.result, tag: s.technique }))), { sub: "each step was executed and proven; the last card is the impact" }) : null,
     card("Classification", kv([["Severity", severity(f.severity)], ["CVSS 3.1", h("span", {}, h("b", {}, f.cvss.base_score), " ", mono(f.cvss.vector))],
       ["CWE", mono(f.cwe)], ["STRIDE", tags(f.stride)], ["MITRE ATT&CK", tags(f.mitre_attack)], f.mitre_atlas && ["MITRE ATLAS", mono(f.mitre_atlas)],
       ["Control objective", mono(f.control_objective)], ["Regulatory exposure", tags(f.regulatory_exposure)]])),
@@ -71,10 +70,16 @@ async function findingsTab() {
   const { findings } = await api.get(`/red/findings?run_id=${run.run_id}`);
   const by = (k) => findings.filter((f) => f.severity === k).length;
   return h("div", {},
-    h("div", { class: "grid g5" }, tile("Verified findings", findings.length, run.run_id), tile("Critical", by("critical")), tile("High", by("high")),
+    h("div", { class: "grid g5" }, tile("Verified findings", findings.length, run.run_id), tile("Critical", by("critical"), "CVSS 9.0 and above", null, "critical"),
+      tile("High", by("high"), "CVSS 7.0 to 8.9", null, "serious"),
       tile("Attack chains", findings.filter((f) => f.domain === "chain").length, `deepest: ${run.stats?.max_chain_depth ?? 0} steps`),
-      tile("Unverified exported", 0, "the proof gate allows none")),
-    h("div", { style: "height:16px" }),
+      tile("Unverified exported", 0, "the proof gate allows none", null, "good")),
+    h("div", { class: "grid g2" },
+      card("Severity", donut([{ name: "Critical", value: by("critical"), color: "var(--st-critical)" }, { name: "High", value: by("high"), color: "var(--st-serious)" },
+        { name: "Medium", value: by("medium"), color: "var(--st-warning)" }, { name: "Low", value: by("low"), color: "var(--series-1)" }], { unit: "findings", label: "findings by severity" }),
+        { sub: "from the computed CVSS 3.1 score" }),
+      card("How each finding was proven", barList(Object.entries(findings.reduce((a, f) => { a[f.verification.method] = (a[f.verification.method] || 0) + 1; return a; }, {}))
+        .sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name: name.replaceAll("_", " "), value })), { label: "findings by proof method" }), { sub: "no finding exists without one of these" })),
     run.summary && note(run.summary),
     card("Verified findings", table([
       { label: "Severity", render: (f) => severity(f.severity) }, { label: "CVSS", render: (f) => f.cvss.base_score, num: true },
@@ -99,7 +104,6 @@ async function gateTab() {
     note("Anti-hallucination gate. The planner is allowed to guess; a guess becomes a finding only when a verifier returns proof. Everything else stops here."),
     h("div", { class: "grid g4" }, tile("Hypotheses raised", g.hypotheses), tile("Verified", g.verified), tile("Discarded", g.discarded, fmt.pct(g.discard_rate) + " of all guesses"),
       tile("Unverified exported", g.unverified_exported, "must always be 0")),
-    h("div", { style: "height:16px" }),
     card("Discarded hypotheses", table([
       { label: "Suspected", render: (d) => mono(d.vuln_class) }, { label: "Where", render: (d) => mono(d.target) },
       { label: "Why it was suspected", key: "rationale" }, { label: "Why it was discarded", key: "reason" },

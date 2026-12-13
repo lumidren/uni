@@ -1,7 +1,9 @@
 // SOC Analyst Workbench (CNC 411)
 import { h, mount, api, can, act, toast, card, tile, pageHead, table, tabs, kv, severity, status, tier, tags, mono, fmt, note, drawer, badge, empty } from "../core.js";
-import { contributionBars, confusionMatrix, lineChart, barList } from "../charts.js";
+import { contributionBars, confusionMatrix, lineChart, barList, stageStrip, donut } from "../charts.js";
 
+const TACTICS = [["Initial Access", "Initial access"], ["Execution", "Execution"], ["Persistence", "Persist"], ["Privilege Escalation", "Privilege"], ["Credential Access", "Credentials"],
+  ["Lateral Movement", "Lateral move"], ["Command and Control", "Command, control"]];
 const SOURCE = { hybrid: ["rule + ML", "good"], rule: ["rule", "info"], ml: ["ML only", "warn"] };
 const refresh = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
 
@@ -61,12 +63,20 @@ async function incidentDrawer(row) {
 async function incidentsTab() {
   const { incidents, kpis } = await api.get("/blue/incidents");
   const waiting = incidents.filter((i) => i.pending_actions).length;
+  const outcome = (k) => incidents.filter((i) => i.containment_status === k).length;
   return h("div", {},
     waiting ? note(`${waiting} incident(s) on Tier 1 or 2 assets are waiting for your approval. Open them to see the explanation.`, "warn") : null,
     h("div", { class: "grid g5" }, tile("Incidents", kpis.incidents), tile("MTTD", fmt.secs(kpis.mttd_sec), "mean time to detect"),
       tile("MTTC", fmt.secs(kpis.mttc_sec), "mean time to contain"), tile("MTTR", fmt.secs(kpis.mttr_sec), "mean time to recover"),
-      tile("Waiting for a human", waiting, "approval or review")),
-    h("div", { style: "height:16px" }),
+      tile("Waiting for a human", waiting, "approval or review", null, waiting ? "warn" : "good")),
+    incidents.length ? h("div", { class: "grid g-main" },
+      card("Where in the attack lifecycle", stageStrip(TACTICS.map(([full, name]) => { const hits = incidents.filter((i) => (i.tactic || "").includes(full));
+        return { name, value: hits.length, note: hits.length ? hits.map((i) => i.technique_name || i.technique).join(", ") : "nothing detected at this stage" }; })),
+        { sub: "incidents by MITRE ATT&CK tactic" }),
+      card("Outcome", donut([{ name: "Contained automatically", value: outcome("auto_contained"), color: "var(--st-good)" }, { name: "Contained after approval", value: outcome("contained"), color: "var(--series-1)" },
+        { name: "Waiting for a person", value: outcome("pending_approval") + outcome("escalated_uncertain"), color: "var(--st-warning)" },
+        { name: "Refused by a guardrail", value: outcome("blocked_by_guardrail"), color: "var(--series-2)" },
+        { name: "No action", value: outcome("none") + outcome("failed") + outcome("denied"), color: "var(--axis)" }], { unit: "incidents", label: "incidents by containment outcome" }))) : null,
     card("Incident queue", table([
       { label: "Severity", render: (i) => severity(i.severity) },
       { label: "Incident", render: (i) => h("div", {}, h("b", {}, i.title), h("div", { class: "faint small" }, `${i.technique} ${i.tactic}`)) },
@@ -85,7 +95,6 @@ async function telemetryTab() {
     h("div", { class: "grid g4" }, tile("Events stored", fmt.num(health.events_stored)), tile("Log sources", health.sources.length, health.sources.map((s) => s.vendor).join(", ") || "none yet"),
       tile("Unparsed lines", health.parser_stats.unparsed, `${fmt.num(health.parser_stats.parsed)} parsed`),
       tile("Asset profiles", health.asset_profiles.source, health.asset_profiles.stale ? "STALE: GRC unreachable" : "from GRC over API-01")),
-    h("div", { style: "height:16px" }),
     card("Collectors", table([{ label: "Vendor", key: "vendor" }, { label: "Events", render: (s) => fmt.num(s.events), num: true },
       { label: "Transport", render: (s) => tags(s.via) }, { label: "Last seen", render: (s) => fmt.time(s.last_seen_utc) }], health.sources,
       { empty: "No telemetry yet." }), { flush: true, sub: `UDP syslog listener on port ${health.syslog_listener.port}: ${health.syslog_listener.running ? "running" : "off"}, ${health.syslog_listener.datagrams} datagrams` }),

@@ -39,7 +39,6 @@ async function finopsTab() {
   return h("div", {},
     h("div", { class: "grid g4" }, tile("AI calls", fmt.num(f.totals.calls)), tile("Tokens", fmt.num(f.totals.tokens)), tile("Actual AI cost", fmt.usdSmall(f.totals.actual_cost_usd), `provider: ${f.provider}`),
       tile("Same tokens on an external model", fmt.usdSmall(f.totals.if_external_usd), "frontier list price")),
-    h("div", { style: "height:16px" }),
     h("div", { class: "grid g2" },
       card("Tokens by module", barList(Object.entries(f.by_module).map(([name, v]) => ({ name, value: v.tokens_in + v.tokens_out, note: `${v.calls} calls, mean ${v.mean_latency_ms} ms` })), { fmt: fmt.num, label: "tokens by module" })),
       card("Unit economics against the business canvas", table([{ label: "Unit", key: "unit" }, { label: "Measured (if external)", render: (r) => fmt.usdSmall(r.measured), num: true }, { label: "Canvas estimate", render: (r) => fmt.usdSmall(r.estimate), num: true }],
@@ -85,7 +84,6 @@ async function systemTab() {
   const mode = h("select", { "aria-label": "mode" }, ["integrated", "standalone"].map((m) => h("option", { value: m, selected: m === s.mode }, m)));
   return h("div", {},
     h("div", { class: "grid g5" }, tile("Events", fmt.num(s.store.events)), tile("Findings", s.store.findings), tile("Incidents", s.store.incidents), tile("Risks", s.store.risks), tile("Audit entries", fmt.num(s.store.audit_entries))),
-    h("div", { style: "height:16px" }),
     card("Deployment mode", h("div", {}, h("div", { class: "row" }, mode, manage() ? h("button", { onClick: (e) => act(e.currentTarget, async () => { await api.post("/admin/mode", { mode: mode.value }); refresh(); }, "Mode changed") }, "Apply") : null),
       h("p", { class: "muted small", style: "margin-top:8px" }, "Integrated: Red, Blue and GRC call each other over live HTTP. Standalone: each subsystem answers peer calls from JSON fixtures, so one course can be graded alone."),
       kv([["This process serves", mono(s.service)], ["Peer URLs", mono(JSON.stringify(s.peers))], ["Started", fmt.date(s.started_utc)]]))),

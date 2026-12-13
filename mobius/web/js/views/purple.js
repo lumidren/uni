@@ -20,7 +20,6 @@ async function loopTab() {
       tile("Blue: incidents", s.blue.incidents, `MTTD ${fmt.secs(s.blue.kpis.mttd_sec)}, MTTC ${fmt.secs(s.blue.kpis.mttc_sec)}`),
       tile("Patches validated", s.blue.patches_validated, `${s.blue.not_patchable} need code fixes`),
       tile("Residual risk", s.grc.mean_residual[2], `before ${s.grc.mean_residual[0]} → peak ${s.grc.mean_residual[1]}`)),
-    h("div", { style: "height:16px" }),
     card("What the loop proved", kv([["Run", h("a", { href: `#/purple?run=${s.run_id}` }, mono(s.run_id))], ["Attacker after containment", s.blue.attacker_after_containment],
       ["Inherent risk (before, after Red, after Blue)", s.grc.mean_inherent.join("  →  ")], ["Residual risk (before, after Red, after Blue)", s.grc.mean_residual.join("  →  ")],
       ["Residual loss expectancy", s.grc.residual_ale_usd.map(fmt.usd).join("  →  ")], ["After-action reviews drafted", s.grc.aars], ["Trace entries", s.timeline_entries]])));
@@ -47,7 +46,7 @@ async function timelineTab() {
       t.stages.filter((s) => s.count).map((s) => h("button", { class: `chip ${filter === s.key ? "on" : ""}`, onClick: () => { filter = s.key; load(); } }, s.title, h("b", {}, s.count))));
     const rows = t.entries.filter((e) => !filter || e.stage === filter);
     mount(out, card("One trace, from asset to after-action review", h("div", {}, h("p", { class: "muted" }, t.chain), chips,
-      h("div", { class: "timeline" }, rows.slice(0, 400).map((e) => h("div", { class: "tl" }, h("div", { class: "t" }, `${e.ts_utc.slice(11, 23)}  ${e.stage_title}${e.asset ? `  ·  ${e.asset}` : ""}  ·  ${e.actor}`),
+      h("div", { class: "timeline" }, rows.slice(0, 400).map((e) => h("div", { class: "tl", "data-stage": e.stage }, h("div", { class: "t" }, `${e.ts_utc.slice(11, 23)}  ${e.stage_title}${e.asset ? `  ·  ${e.asset}` : ""}  ·  ${e.actor}`),
         h("div", {}, h("b", {}, e.title)), Object.keys(e.detail).length ? h("div", { class: "d mono" }, JSON.stringify(e.detail).slice(0, 260)) : null)))),
       { sub: `${rows.length} entries, joined by the exercise run ID ${t.run_id}` }));
   };
@@ -62,7 +61,6 @@ async function evasionTab() {
   const board = (r) => h("div", {},
     h("div", { class: "grid g3" }, tile("Evasion helped Red", r.verdict.evasion_helped_red ? "yes" : "no", "fewer WAF blocks in round 2 than round 1"),
       tile("Blue detected every round", r.verdict.blue_detected_every_round ? "yes" : "no"), tile("Blue's adaptation worked", r.verdict.blue_adaptation_reduced_findings ? "yes" : "no", "fewer verified findings in round 3")),
-    h("div", { style: "height:16px" }),
     card("Scoreboard", table([{ label: "Round", render: (x) => h("div", {}, h("b", {}, `Round ${x.round}`), h("div", { class: "small muted" }, x.title.replace(/^Round \d: /, ""))) },
       { label: "Red verified", render: (x) => x.red.verified, num: true }, { label: "WAF blocks", render: (x) => x.red.waf_blocks, num: true }, { label: "Rate limits", render: (x) => x.red.rate_limited, num: true },
       { label: "Adaptations", render: (x) => x.red.adaptations, num: true }, { label: "Blue detected", render: (x) => x.blue.detected ? badge(`${x.blue.source}, ${fmt.pct(x.blue.confidence, 0)}`, "good") : badge("missed", "critical") },
@@ -83,7 +81,6 @@ async function chaosTab() {
   const c = await api.get("/purple/chaos");
   const out = h("div", {});
   const show = (r) => mount(out, h("div", { class: "grid g3" }, tile("Chaos tests passed", `${r.passed} / ${r.total}`), tile("Last run", fmt.time(r.ran_utc), `by ${r.by}`), tile("Result", r.all_passed ? "resilient" : "attention")),
-    h("div", { style: "height:16px" }),
     card("Fault injection results", table([{ label: "", render: (t) => badge(t.passed ? "pass" : "fail", t.passed ? "good" : "critical") }, { label: "Fault injected", render: (t) => h("b", {}, t.test) },
       { label: "Expected behaviour", render: (t) => h("span", { class: "small" }, t.expected) }, { label: "Observed", render: (t) => h("span", { class: "mono small" }, JSON.stringify(t.observed)) }], r.results), { flush: true }));
   if (c.latest) show(c.latest);

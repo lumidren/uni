@@ -1,6 +1,6 @@
 // Executive CISO and Compliance Portal (CNC 419)
 import { h, mount, api, can, act, toast, card, tile, pageHead, table, tabs, kv, severity, status, tier, tags, mono, fmt, note, drawer, badge, empty, frag } from "../core.js";
-import { lineChart, barList, sparkline } from "../charts.js";
+import { lineChart, barList, sparkline, riskMatrix, donut } from "../charts.js";
 
 const refresh = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
 const edit = () => can("grc.edit");
@@ -14,9 +14,8 @@ async function executiveTab() {
     h("div", { class: "grid g5" },
       tile("Mean inherent risk", p.mean_inherent, "before controls, 0 to 100"), tile("Mean residual risk", p.mean_residual, "after controls and Blue response"),
       tile("Residual loss expectancy", fmt.usd(p.residual_ale_usd), `of ${fmt.usd(p.ale_usd)} inherent, per year`),
-      tile("Critical or high residual", p.residual_by_level.Critical + p.residual_by_level.High, `${p.risks} risks in the register`),
-      tile("Waiting for your signature", p.pending_signoffs, "risk acceptances, exceptions, reviews")),
-    h("div", { style: "height:16px" }),
+      tile("Critical or high residual", p.residual_by_level.Critical + p.residual_by_level.High, `${p.risks} risks in the register`, null, "serious"),
+      tile("Waiting for your signature", p.pending_signoffs, "risk acceptances, exceptions, reviews", null, p.pending_signoffs ? "warn" : "good")),
     h("div", { class: "grid g-main" },
       card("Risk posture over time", lineChart([
         { name: "Mean inherent risk", points: hist.map((s) => ({ x: fmt.time(s.ts_utc), y: s.mean_inherent, note: s.reason })) },
@@ -128,7 +127,6 @@ async function mappingTab() {
     if (a.value === b.value) return mount(out, note("Choose two different frameworks."));
     const m = await api.get(`/grc/mapping?a=${a.value}&b=${b.value}`);
     mount(out, h("div", { class: "grid g5" }, ...Object.entries(m.counts).map(([k, v]) => tile(k, v)), tile("One-to-many / many-to-one", `${m.one_to_many} / ${m.many_to_one}`)),
-      h("div", { style: "height:16px" }),
       card("Mappings with rationale", table([
         { label: a.value, render: (r) => h("div", {}, mono(r.a_label), pageRef(r.evidence.a_page), h("div", { class: "small muted" }, r.evidence.a_text)) },
         { label: b.value, render: (r) => h("div", {}, mono(r.b_label), pageRef(r.evidence.b_page), h("div", { class: "small muted" }, r.evidence.b_text)) },
@@ -230,7 +228,6 @@ async function riskDrawer(row) {
   mount(dr.body,
     h("div", { class: "grid g4" }, tile("Inherent", r.inherent.normalised, r.inherent.native_level), tile("Control effectiveness", fmt.pct(r.control_effectiveness, 0)),
       tile("Residual", r.residual.normalised, r.residual.level), tile("Residual loss / year", fmt.usd(r.money.residual_ale_usd), `of ${fmt.usd(r.money.ale_usd)}`)),
-    h("div", { style: "height:16px" }),
     card(`How ${r.inherent.method_name} scored it`, kv([["Formula", r.inherent.formula], ["Inputs", mono(JSON.stringify(r.inherent.inputs))], ["Weights", r.inherent.weights],
       ["Native result", `${r.inherent.native_score} on ${r.inherent.native_scale} = ${r.inherent.native_level}`], ["Residual", r.residual.formula], ["Money", r.money.formula]])),
     card("The same risk under every methodology", table([{ label: "Methodology", key: "method_name" }, { label: "Native score", render: (m) => `${m.native_score} (${m.native_scale})` },
@@ -260,9 +257,14 @@ async function risksTab() {
   return h("div", {},
     card("Risk methodology", h("div", { class: "row" }, method, edit() ? null : h("span", { class: "faint small" }, "view only"),
       h("span", { class: "muted small" }, "Changing it re-scores every risk with that method's own formula. Open a risk to see the formula, inputs and weights."))),
-    h("div", { class: "grid g4" }, tile("Risks", p.risks), tile("Elevated by Red evidence", p.elevated_by_red), tile("Reduced by Blue response", p.reduced_by_blue),
-      tile("Critical or high residual", p.residual_by_level.Critical + p.residual_by_level.High)),
-    h("div", { style: "height:16px" }),
+    h("div", { class: "grid g4" }, tile("Risks", p.risks, `mean residual ${p.mean_residual}`), tile("Elevated by Red evidence", p.elevated_by_red, "a working exploit raised likelihood", null, "critical"),
+      tile("Reduced by Blue response", p.reduced_by_blue, "containment and patches lowered residual", null, "good"),
+      tile("Critical or high residual", p.residual_by_level.Critical + p.residual_by_level.High, "need treatment or a signed acceptance", null, "serious")),
+    h("div", { class: "grid g-main" },
+      card("Inherent risk matrix", riskMatrix(d.risks), { sub: "number of risks at each likelihood and impact; hover a cell for the list" }),
+      card("Residual level", donut([{ name: "Critical", value: p.residual_by_level.Critical, color: "var(--st-critical)" }, { name: "High", value: p.residual_by_level.High, color: "var(--st-serious)" },
+        { name: "Medium", value: p.residual_by_level.Medium, color: "var(--st-warning)" }, { name: "Low", value: p.residual_by_level.Low, color: "var(--st-good)" }], { unit: "risks", label: "risks by residual level" }),
+        { sub: "after controls, response and patches" })),
     card("Risk register", table([
       { label: "Risk", render: (r) => h("div", {}, h("b", {}, r.title), h("div", { class: "faint small" }, mono(r.risk_id), ` ${r.hostname}`)) },
       { label: "Inherent", render: (r) => h("span", {}, severity(r.inherent.level), h("span", { class: "faint small" }, ` ${r.inherent.normalised}`)) },
@@ -282,7 +284,6 @@ async function treatmentTab() {
     h("div", { class: "grid g4" }, tile("Risk removed per year", fmt.usd(r.risk_reduction_usd), `${r.risk_reduction_percent}% of ${fmt.usd(r.ale_before_usd)}`),
       tile("Portfolio cost", fmt.usd(r.total_cost_usd), `${fmt.usd(r.unspent_usd)} of the budget unspent`), tile("Return on security investment", `${r.rosi}x`, r.rosi_formula),
       tile("Exact beats greedy by", fmt.usd(r.greedy_baseline.exact_beats_greedy_by_usd), `${fmt.num(r.search.nodes_explored)} of ${fmt.num(r.search.all_combinations)} combinations examined`)),
-    h("div", { style: "height:16px" }),
     card("Selected safeguards", table([{ label: "Safeguard", render: (x) => h("div", {}, mono(x.safeguard_id), " ", x.name) }, { label: "Cost / yr", render: (x) => fmt.usd(x.annual_cost_usd), num: true },
       { label: "Alone it removes", render: (x) => fmt.usd(x.standalone_reduction_usd), num: true }, { label: "Addresses", render: (x) => tags(x.addresses) }], r.selected, { empty: "Nothing fits this budget." }), { flush: true, sub: r.method }),
     card("Left out, and why", table([{ label: "Safeguard", render: (x) => h("div", {}, mono(x.safeguard_id), " ", x.name) }, { label: "Cost / yr", render: (x) => fmt.usd(x.annual_cost_usd), num: true },
@@ -402,9 +403,11 @@ async function traceTab() {
 export async function grcView() {
   return h("div", {},
     pageHead("CISO and compliance portal", "Regulations, controls, risk and resilience, kept current by evidence from the Red and Blue teams."),
-    tabs([{ id: "exec", label: "Executive view", render: executiveTab }, { id: "assets", label: "Assets and threats", render: assetsTab },
-      { id: "reg", label: "Regulations", render: regulationsTab }, { id: "map", label: "Mapping", render: mappingTab }, { id: "conf", label: "Conflicts", render: conflictsTab },
-      { id: "gaps", label: "Gaps and drift", render: gapsTab }, { id: "pol", label: "Policies", render: policiesTab }, { id: "ai", label: "AI registry", render: registryTab },
-      { id: "risk", label: "Risk register", render: risksTab }, { id: "treat", label: "Treatment and sign-off", render: treatmentTab },
-      { id: "res", label: "Resilience", render: resilienceTab }, { id: "trace", label: "Traceability", render: traceTab }]));
+    tabs([{ id: "exec", label: "Executive view", render: executiveTab, group: "Overview" },
+      { id: "reg", label: "Regulations", render: regulationsTab, group: "Compliance" }, { id: "map", label: "Mapping", render: mappingTab, group: "Compliance" },
+      { id: "conf", label: "Conflicts", render: conflictsTab, group: "Compliance" }, { id: "gaps", label: "Gaps and drift", render: gapsTab, group: "Compliance" },
+      { id: "pol", label: "Policies", render: policiesTab, group: "Compliance" }, { id: "ai", label: "AI registry", render: registryTab, group: "Compliance" },
+      { id: "assets", label: "Assets and threats", render: assetsTab, group: "Risk" }, { id: "risk", label: "Risk register", render: risksTab, group: "Risk" },
+      { id: "treat", label: "Treatment and sign-off", render: treatmentTab, group: "Risk" },
+      { id: "res", label: "Resilience", render: resilienceTab, group: "Continuity" }, { id: "trace", label: "Traceability", render: traceTab, group: "Evidence" }]));
 }

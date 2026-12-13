@@ -93,3 +93,111 @@ export function sparkline(values, opts = {}) {
     s("circle", { cx: pts[pts.length - 1].split(",")[0], cy: pts[pts.length - 1].split(",")[1], r: 3.5, fill: "var(--series-1)", stroke: "var(--surface)", "stroke-width": 2 }));
   return hover(h("span", { style: "display:inline-block" }, svg), () => tipBox(opts.label || "Trend", [`from ${values[0]} to ${values[values.length - 1]}`, `${values.length} points`]));
 }
+
+// ----------------------------------------------------------------------------- loop diagram
+/** The closed loop as a ring of four steps. nodes: [{step, name, value, color}]. Returns {el, setActive(i | null), setValue(i, text)}. */
+export function loopDiagram(nodes, opts = {}) {
+  const W = 780, H = 336, cx = 390, cy = 168, rx = 258, ry = 108, bw = 176, bh = 82;
+  const at = [[cx - rx, cy], [cx, cy - ry], [cx + rx, cy], [cx, cy + ry]];
+  const ring = `M ${at[0][0]} ${at[0][1]} A ${rx} ${ry} 0 0 1 ${at[1][0]} ${at[1][1]} A ${rx} ${ry} 0 0 1 ${at[2][0]} ${at[2][1]} A ${rx} ${ry} 0 0 1 ${at[3][0]} ${at[3][1]} A ${rx} ${ry} 0 0 1 ${at[0][0]} ${at[0][1]}`;
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "closed loop: GRC, Red, Blue, GRC" });
+  const grad = s("linearGradient", { id: "loopgrad", x1: "0", y1: "0", x2: "1", y2: "1" },
+    s("stop", { offset: "0", "stop-color": "#34d399" }), s("stop", { offset: "0.35", "stop-color": "#ff6b6b" }),
+    s("stop", { offset: "0.7", "stop-color": "#4f9dff" }), s("stop", { offset: "1", "stop-color": "#34d399" }));
+  svg.append(s("defs", {}, grad), s("path", { d: ring, class: "track" }), s("path", { d: ring, class: "flowline", stroke: "url(#loopgrad)" }));
+  // API-03 runs across the ring: Red hands its findings straight to GRC
+  svg.append(s("line", { x1: cx, y1: at[1][1] + bh / 2, x2: cx, y2: at[3][1] - bh / 2, stroke: "var(--line-2)", "stroke-width": 2, "stroke-dasharray": "3 6" }));
+  const label = (x, y, text, cls = "api", anchor = "middle") => { const t = s("text", { x, y, class: cls, "text-anchor": anchor }); t.textContent = text; svg.append(t); return t; };
+  label(cx - rx * 0.72, cy - ry * 0.82, "API-01  asset criticality");
+  label(cx + rx * 0.72, cy - ry * 0.82, "API-02  tagged traffic");
+  label(cx + rx * 0.72, cy + ry * 0.9, "API-04  incidents + KPIs");
+  label(cx - rx * 0.72, cy + ry * 0.9, "updated risk");
+  label(cx + 10, cy + 4, "API-03  verified findings", "api", "start");
+  const groups = nodes.map((n, i) => {
+    const [x, y] = at[i], x0 = x - bw / 2, y0 = y - bh / 2;
+    const g = s("g", { class: "node", style: `--nc:${n.color}` },
+      s("rect", { x: x0, y: y0, width: bw, height: bh, rx: 13, class: "ring" }),
+      s("rect", { x: x0, y: y0, width: bw, height: bh, rx: 13, class: "box" }));
+    const put = (dy, text, cls) => { const t = s("text", { x: x0 + 14, y: y0 + dy, class: cls }); t.textContent = text; g.append(t); return t; };
+    put(20, n.step, "step"); put(40, n.name, "name");
+    g._value = put(68, n.value ?? "-", "big");
+    svg.append(g);
+    return g;
+  });
+  const el = h("div", { class: "loop idle" }, svg);
+  return {
+    el,
+    setActive(i) { el.classList.toggle("idle", i === null || i === undefined); groups.forEach((g, k) => { g.classList.toggle("active", k === i); g.classList.toggle("done", i !== null && i !== undefined && k < i); }); },
+    setValue(i, text) { groups[i]._value.textContent = text; },
+  };
+}
+
+/** Half-circle gauge for one 0..max value whose level is a status (good, warning, serious, critical). */
+export function gauge(value, opts = {}) {
+  const max = opts.max ?? 100, v = Math.max(0, Math.min(value ?? 0, max)), len = Math.PI * 100;
+  const tone = opts.tone || (v >= 75 ? "critical" : v >= 50 ? "serious" : v >= 25 ? "warning" : "good");
+  const svg = s("svg", { viewBox: "0 0 260 156", role: "img", "aria-label": `${opts.label || "value"}: ${value}` },
+    s("path", { d: "M 30 136 A 100 100 0 0 1 230 136", class: "arc-bg" }),
+    s("path", { d: "M 30 136 A 100 100 0 0 1 230 136", class: "arc", stroke: `var(--st-${tone})`, "stroke-dasharray": len, "stroke-dashoffset": len * (1 - v / max) }));
+  const a = s("text", { x: 130, y: 118, "text-anchor": "middle", class: "v" }); a.textContent = value ?? "-";
+  const b = s("text", { x: 130, y: 142, "text-anchor": "middle", class: "l" }); b.textContent = (opts.label || "").toUpperCase();
+  svg.append(a, b);
+  return hover(h("div", { class: "gauge" }, svg), () => tipBox(opts.label || "Value", [`${value} of ${max}`, opts.note].filter(Boolean)));
+}
+
+/** Parts of a whole. segments: [{name, value, color}] in a fixed order; the list beside it carries the same numbers. */
+export function donut(segments, opts = {}) {
+  const total = segments.reduce((a, x) => a + x.value, 0);
+  const R = 56, C = 2 * Math.PI * R, gap = total > 0 && segments.filter((x) => x.value).length > 1 ? 3 : 0;
+  const svg = s("svg", { viewBox: "0 0 150 150", role: "img", "aria-label": opts.label || "share" },
+    s("circle", { cx: 75, cy: 75, r: R, fill: "none", stroke: "var(--surface-3)", "stroke-width": 16 }));
+  let offset = 0;
+  for (const seg of segments) {
+    if (!seg.value) continue;
+    const arc = (seg.value / total) * C;
+    const c = s("circle", { cx: 75, cy: 75, r: R, fill: "none", stroke: seg.color, "stroke-width": 16, "stroke-dasharray": `${Math.max(arc - gap, 1)} ${C}`, "stroke-dashoffset": -offset, transform: "rotate(-90 75 75)" });
+    hover(c, () => tipBox(seg.name, [`${seg.value} of ${total}`, `${((seg.value / total) * 100).toFixed(0)}%`]));
+    svg.append(c);
+    offset += arc;
+  }
+  const a = s("text", { x: 75, y: 80, "text-anchor": "middle", class: "v" }); a.textContent = total;
+  const b = s("text", { x: 75, y: 96, "text-anchor": "middle", class: "l" }); b.textContent = (opts.unit || "total").toUpperCase();
+  svg.append(a, b);
+  return h("div", { class: "donut" }, svg, h("div", { class: "keys" }, segments.map((seg) => [h("span", {}, h("i", { style: `background:${seg.color}` }), seg.name), h("b", {}, seg.value)])));
+}
+
+/** 5 x 5 risk matrix: likelihood up, impact across, count of risks in each cell. Cell colour is the level of that cell (a status), depth is the count. */
+export function riskMatrix(risks) {
+  const count = {};
+  for (const r of risks) { const k = `${r.likelihood}:${r.impact}`; (count[k] = count[k] || []).push(r); }
+  const most = Math.max(1, ...Object.values(count).map((v) => v.length));
+  const cells = [];
+  for (let l = 5; l >= 1; l--) {
+    cells.push(h("div", { class: "ax" }, l));
+    for (let i = 1; i <= 5; i++) {
+      const here = count[`${l}:${i}`] || [], score = l * i;
+      const tone = score >= 17 ? "critical" : score >= 10 ? "serious" : score >= 5 ? "warning" : "good";
+      const cell = h("div", { class: `c ${here.length ? "" : "z"}`, style: `--hc:var(--st-${tone});--k:${here.length / most}` }, here.length || "0");
+      hover(cell, () => tipBox(`Likelihood ${l}, impact ${i} (score ${score})`, here.length ? here.slice(0, 6).map((r) => `${r.title} (${r.hostname})`).concat(here.length > 6 ? [`and ${here.length - 6} more`] : []) : ["no risk here"]));
+      cells.push(cell);
+    }
+  }
+  cells.push(h("div", { class: "ax" }, ""), ...[1, 2, 3, 4, 5].map((i) => h("div", { class: "ax" }, i)));
+  return h("div", {}, h("div", { class: "rmatrix", role: "img", "aria-label": "risk matrix, likelihood by impact" }, cells),
+    h("div", { class: "rmatrix-cap" }, h("span", {}, "likelihood (rows)"), h("span", {}, "impact (columns)")));
+}
+
+/** A chain of steps as connected cards. steps: [{title, text, tag}] */
+export function chainFlow(steps) {
+  const out = [];
+  steps.forEach((st, i) => {
+    if (i) out.push(h("div", { class: "arrow", "aria-hidden": "true" }, "→"));
+    out.push(h("div", { class: `st ${i === steps.length - 1 ? "final" : ""}` }, h("div", { class: "n" }, i + 1), h("b", {}, st.title), st.text && h("p", {}, st.text), st.tag && h("span", { class: "tag" }, st.tag)));
+  });
+  return h("div", { class: "chainflow" }, out);
+}
+
+/** Counts along an ordered set of stages (for example ATT&CK tactics). stages: [{name, value}] */
+export function stageStrip(stages) {
+  return h("div", { class: "kill" }, stages.map((st) => hover(h("div", { class: st.value ? "hit" : "" }, h("small", {}, st.name), h("b", {}, st.value)), () => tipBox(st.name, [st.note || `${st.value} incident(s)`]))));
+}

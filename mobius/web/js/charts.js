@@ -2,7 +2,7 @@
 //   colour by job (series, status), never by rank; text is always in text colours;
 //   2px lines, thin rounded bars, hairline grid; every mark has a hover tooltip;
 //   each chart sits next to a table that holds the same numbers.
-import { h, hover, frag } from "./core.js";
+import { h, hover, frag, badge } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v); el.append(...kids); return el; };
@@ -94,76 +94,68 @@ export function sparkline(values, opts = {}) {
   return hover(h("span", { style: "display:inline-block" }, svg), () => tipBox(opts.label || "Trend", [`from ${values[0]} to ${values[values.length - 1]}`, `${values.length} points`]));
 }
 
-// ----------------------------------------------------------------------------- loop diagram
-/** The closed loop as a ring of four steps. nodes: [{step, name, value, color}]. Returns {el, setActive(i | null), setValue(i, text)}. */
+// ----------------------------------------------------------------------------- loop schematic
+/** The closed loop drawn as a circuit: four stages in a row, the contracts as wires, the return path underneath.
+ *  nodes: [{step, name, value, color}]. Returns {el, setActive(i | null), setValue(i, text)}. */
 export function loopDiagram(nodes, opts = {}) {
-  const W = 780, H = 336, cx = 390, cy = 168, rx = 258, ry = 108, bw = 176, bh = 82;
-  const at = [[cx - rx, cy], [cx, cy - ry], [cx + rx, cy], [cx, cy + ry]];
-  const ring = `M ${at[0][0]} ${at[0][1]} A ${rx} ${ry} 0 0 1 ${at[1][0]} ${at[1][1]} A ${rx} ${ry} 0 0 1 ${at[2][0]} ${at[2][1]} A ${rx} ${ry} 0 0 1 ${at[3][0]} ${at[3][1]} A ${rx} ${ry} 0 0 1 ${at[0][0]} ${at[0][1]}`;
+  const W = 820, H = 240, bw = 170, bh = 86, gap = 44, y0 = 74, mid = y0 + bh / 2;
+  const xs = nodes.map((_, i) => 4 + i * (bw + gap));
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "closed loop: GRC, Red, Blue, GRC" });
-  const grad = s("linearGradient", { id: "loopgrad", x1: "0", y1: "0", x2: "1", y2: "1" },
-    s("stop", { offset: "0", "stop-color": "#34d399" }), s("stop", { offset: "0.35", "stop-color": "#ff6b6b" }),
-    s("stop", { offset: "0.7", "stop-color": "#4f9dff" }), s("stop", { offset: "1", "stop-color": "#34d399" }));
-  svg.append(s("defs", {}, grad), s("path", { d: ring, class: "track" }), s("path", { d: ring, class: "flowline", stroke: "url(#loopgrad)" }));
-  // API-03 runs across the ring: Red hands its findings straight to GRC
-  svg.append(s("line", { x1: cx, y1: at[1][1] + bh / 2, x2: cx, y2: at[3][1] - bh / 2, stroke: "var(--line-2)", "stroke-width": 2, "stroke-dasharray": "3 6" }));
-  const label = (x, y, text, cls = "api", anchor = "middle") => { const t = s("text", { x, y, class: cls, "text-anchor": anchor }); t.textContent = text; svg.append(t); return t; };
-  label(cx - rx * 0.72, cy - ry * 0.82, "API-01  asset criticality");
-  label(cx + rx * 0.72, cy - ry * 0.82, "API-02  tagged traffic");
-  label(cx + rx * 0.72, cy + ry * 0.9, "API-04  incidents + KPIs");
-  label(cx - rx * 0.72, cy + ry * 0.9, "updated risk");
-  label(cx + 10, cy + 4, "API-03  verified findings", "api", "start");
+  const text = (parent, x, y, str, cls = "", anchor = "start") => { const t = s("text", { x, y, class: cls, "text-anchor": anchor }); t.textContent = str; parent.append(t); return t; };
+  const head = (x, y, dir) => s("path", { class: "head", d: dir === "r" ? `M${x} ${y}l-7 -4v8z` : dir === "d" ? `M${x} ${y}l-4 -7h8z` : `M${x} ${y}l-4 7h8z` });
+  ["API-01", "API-02", "API-04"].forEach((name, i) => {
+    svg.append(s("path", { class: "wire", d: `M${xs[i] + bw} ${mid}H${xs[i + 1] - 7}` }), head(xs[i + 1], mid, "r"));
+    text(svg, xs[i] + bw + gap / 2, mid - 9, name, "api", "middle");
+  });
+  // API-03: Red hands its verified findings straight to GRC, over the top
+  const a = xs[1] + bw / 2, b = xs[3] + bw / 2 - 30;
+  svg.append(s("path", { class: "wire", d: `M${a} ${y0}V32H${b}V${y0 - 7}` }), head(b, y0, "d"));
+  text(svg, (a + b) / 2, 22, "API-03  VERIFIED FINDINGS", "api", "middle");
+  // the loop closes underneath: the recalculated risk decides what the next exercise targets
+  const c = xs[3] + bw / 2 + 30, d0 = xs[0] + bw / 2;
+  svg.append(s("path", { class: "wire", d: `M${c} ${y0 + bh}V204H${d0}V${y0 + bh + 7}` }), head(d0, y0 + bh, "u"));
+  text(svg, (c + d0) / 2, 224, "UPDATED RISK DECIDES THE NEXT EXERCISE", "api", "middle");
   const groups = nodes.map((n, i) => {
-    const [x, y] = at[i], x0 = x - bw / 2, y0 = y - bh / 2;
+    const x = xs[i];
     const g = s("g", { class: "node", style: `--nc:${n.color}` },
-      s("rect", { x: x0, y: y0, width: bw, height: bh, rx: 13, class: "ring" }),
-      s("rect", { x: x0, y: y0, width: bw, height: bh, rx: 13, class: "box" }));
-    const put = (dy, text, cls) => { const t = s("text", { x: x0 + 14, y: y0 + dy, class: cls }); t.textContent = text; g.append(t); return t; };
-    put(20, n.step, "step"); put(40, n.name, "name");
-    g._value = put(68, n.value ?? "-", "big");
+      s("rect", { x, y: y0, width: bw, height: bh, class: "box" }), s("rect", { x, y: y0, width: bw, height: 3, class: "bar" }),
+      s("rect", { x: x + bw - 18, y: y0 + 15, width: 6, height: 6, class: "lamp" }));
+    text(g, x + 12, y0 + 26, n.step);
+    text(g, x + 12, y0 + 46, n.name, "name");
+    g._value = text(g, x + 12, y0 + 72, n.value ?? "-", "big");
     svg.append(g);
     return g;
   });
-  const el = h("div", { class: "loop idle" }, svg);
+  const el = h("div", { class: "loop" }, svg);
   return {
     el,
-    setActive(i) { el.classList.toggle("idle", i === null || i === undefined); groups.forEach((g, k) => { g.classList.toggle("active", k === i); g.classList.toggle("done", i !== null && i !== undefined && k < i); }); },
-    setValue(i, text) { groups[i]._value.textContent = text; },
+    setActive(i) { const on = i !== null && i !== undefined; el.classList.toggle("running", on); groups.forEach((g, k) => { g.classList.toggle("active", on && k === i); g.classList.toggle("done", on && k < i); }); },
+    setValue(i, text_) { groups[i]._value.textContent = text_; },
   };
 }
 
-/** Half-circle gauge for one 0..max value whose level is a status (good, warning, serious, critical). */
+/** Segmented meter for one 0..max value whose level is a status (low, medium, high, critical). */
 export function gauge(value, opts = {}) {
-  const max = opts.max ?? 100, v = Math.max(0, Math.min(value ?? 0, max)), len = Math.PI * 100;
+  const max = opts.max ?? 100, v = Math.max(0, Math.min(value ?? 0, max)), n = 40, on = Math.round((v / max) * n);
   const tone = opts.tone || (v >= 75 ? "critical" : v >= 50 ? "serious" : v >= 25 ? "warning" : "good");
-  const svg = s("svg", { viewBox: "0 0 260 156", role: "img", "aria-label": `${opts.label || "value"}: ${value}` },
-    s("path", { d: "M 30 136 A 100 100 0 0 1 230 136", class: "arc-bg" }),
-    s("path", { d: "M 30 136 A 100 100 0 0 1 230 136", class: "arc", stroke: `var(--st-${tone})`, "stroke-dasharray": len, "stroke-dashoffset": len * (1 - v / max) }));
-  const a = s("text", { x: 130, y: 118, "text-anchor": "middle", class: "v" }); a.textContent = value ?? "-";
-  const b = s("text", { x: 130, y: 142, "text-anchor": "middle", class: "l" }); b.textContent = (opts.label || "").toUpperCase();
-  svg.append(a, b);
-  return hover(h("div", { class: "gauge" }, svg), () => tipBox(opts.label || "Value", [`${value} of ${max}`, opts.note].filter(Boolean)));
+  const word = { good: ["low", "good"], warning: ["medium", "warn"], serious: ["high", "serious"], critical: ["critical", "critical"] }[tone];
+  const segs = h("div", { class: "segs", style: `--tone:var(--st-${tone})`, role: "img", "aria-label": `${opts.label || "value"}: ${value} of ${max}` },
+    Array.from({ length: n }, (_, k) => h("i", { class: k < on ? "on" : "" })));
+  hover(segs, () => tipBox(opts.label || "Value", [`${value} of ${max}`, opts.note].filter(Boolean)));
+  return h("div", { class: "meter" },
+    h("div", { class: "read" }, h("b", {}, value ?? "-"), h("span", {}, opts.label || ""), value !== null && value !== undefined && h("em", {}, badge(word[0], word[1]))),
+    segs, h("div", { class: "scale" }, [0, 25, 50, 75, 100].map((x) => h("span", {}, x))));
 }
 
-/** Parts of a whole. segments: [{name, value, color}] in a fixed order; the list beside it carries the same numbers. */
+/** Parts of a whole as one segmented bar with the numbers beside it. segments: [{name, value, color}] in a fixed order. */
 export function donut(segments, opts = {}) {
-  const total = segments.reduce((a, x) => a + x.value, 0);
-  const R = 56, C = 2 * Math.PI * R, gap = total > 0 && segments.filter((x) => x.value).length > 1 ? 3 : 0;
-  const svg = s("svg", { viewBox: "0 0 150 150", role: "img", "aria-label": opts.label || "share" },
-    s("circle", { cx: 75, cy: 75, r: R, fill: "none", stroke: "var(--surface-3)", "stroke-width": 16 }));
-  let offset = 0;
-  for (const seg of segments) {
-    if (!seg.value) continue;
-    const arc = (seg.value / total) * C;
-    const c = s("circle", { cx: 75, cy: 75, r: R, fill: "none", stroke: seg.color, "stroke-width": 16, "stroke-dasharray": `${Math.max(arc - gap, 1)} ${C}`, "stroke-dashoffset": -offset, transform: "rotate(-90 75 75)" });
-    hover(c, () => tipBox(seg.name, [`${seg.value} of ${total}`, `${((seg.value / total) * 100).toFixed(0)}%`]));
-    svg.append(c);
-    offset += arc;
-  }
-  const a = s("text", { x: 75, y: 80, "text-anchor": "middle", class: "v" }); a.textContent = total;
-  const b = s("text", { x: 75, y: 96, "text-anchor": "middle", class: "l" }); b.textContent = (opts.unit || "total").toUpperCase();
-  svg.append(a, b);
-  return h("div", { class: "donut" }, svg, h("div", { class: "keys" }, segments.map((seg) => [h("span", {}, h("i", { style: `background:${seg.color}` }), seg.name), h("b", {}, seg.value)])));
+  const total = segments.reduce((sum, x) => sum + x.value, 0);
+  const pct = (x) => (total ? `${Math.round((x / total) * 100)}%` : "0%");
+  return h("div", { class: "share", role: "img", "aria-label": opts.label || "share" },
+    h("div", { class: "total" }, h("b", {}, total), h("span", {}, opts.unit || "total")),
+    h("div", { class: "bar" }, segments.filter((x) => x.value).map((seg) =>
+      hover(h("i", { style: `flex:${seg.value};background:${seg.color}` }), () => tipBox(seg.name, [`${seg.value} of ${total}`, pct(seg.value)])))),
+    h("div", { class: "keys" }, segments.map((seg) => [h("span", {}, h("i", { style: `background:${seg.color}` }), seg.name), h("b", {}, seg.value), h("em", {}, pct(seg.value))])));
 }
 
 /** 5 x 5 risk matrix: likelihood up, impact across, count of risks in each cell. Cell colour is the level of that cell (a status), depth is the count. */
@@ -192,7 +184,7 @@ export function chainFlow(steps) {
   const out = [];
   steps.forEach((st, i) => {
     if (i) out.push(h("div", { class: "arrow", "aria-hidden": "true" }, "→"));
-    out.push(h("div", { class: `st ${i === steps.length - 1 ? "final" : ""}` }, h("div", { class: "n" }, i + 1), h("b", {}, st.title), st.text && h("p", {}, st.text), st.tag && h("span", { class: "tag" }, st.tag)));
+    out.push(h("div", { class: `st ${i === steps.length - 1 ? "final" : ""}` }, h("div", { class: "n" }, `STEP ${String(i + 1).padStart(2, "0")}${i === steps.length - 1 ? " · IMPACT" : ""}`), h("b", {}, st.title), st.text && h("p", {}, st.text), st.tag && h("span", { class: "tag" }, st.tag)));
   });
   return h("div", { class: "chainflow" }, out);
 }

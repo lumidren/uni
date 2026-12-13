@@ -6,7 +6,10 @@ title = "mobius"
 useDefault = true
 
 [allowlist]
-description = "synthetic demo personas and test-only keys"
+description = "synthetic demo personas, test-only keys, and breach-clock labels that only look like keys"
+regexes = [
+  '''PDPL-7-(centre|subjects)''',
+]
 paths = [
   '''mobius/data/demo_users\.json''',
   '''tests/.*''',

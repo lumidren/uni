@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No dependencies to install: Mobius uses the Python standard library only.
+      - name: Compile every module
+        run: python -m compileall -q mobius tests tools mobius.py
+      - name: Run the test suite (134 tests, includes live campaigns and the evasion round)
+        run: python mobius.py test -v
+
+  docker:
+    name: Docker (all-in-one and split)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the image
+        run: docker compose build
+      - name: All-in-one container, closed loop and chaos suite
+        run: |
+          docker compose up -d
+          python tools/smoke.py
+          docker compose logs --tail 40
+          docker compose down -v
+      - name: Split containers, API-01 to API-03 to API-04 across the lab network
+        run: |
+          docker compose -f docker-compose.split.yml up -d
+          python tools/smoke.py --split
+          docker compose -f docker-compose.split.yml down -v
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail 120 || true
+          docker compose -f docker-compose.split.yml logs --tail 120 || true
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose

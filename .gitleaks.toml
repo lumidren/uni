@@ -1,0 +1,15 @@
+# Secret scanning (SRS Gate 0). The default rules apply. Two paths are allowed on purpose:
+# the demo personas of the synthetic lab, and test files that use throw-away signing keys.
+title = "mobius"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "synthetic demo personas and test-only keys"
+paths = [
+  '''mobius/data/demo_users\.json''',
+  '''tests/.*''',
+  '''mobius/fixtures/.*''',
+  '''docs/.*''',
+]

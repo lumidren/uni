@@ -1,0 +1,192 @@
+<!-- file: Mobius-5-Defence-Questions-and-Traceability | title: Mobius Defence Pack | subtitle: Cross-cutting questions and answers, SRS traceability for all 59 features, rubric map, open questions and business canvas -->
+
+<h1>1. How to use this document</h1>
+<p>This is the document to read the night before the oral defence. It has five parts.</p>
+<ol>
+<li>Questions that cut across the three courses: integration, architecture, AI, engineering.</li>
+<li>The table that links every SRS feature to its code, its test and the screen where it can be seen.</li>
+<li>The grading rubric, with where each point is earned.</li>
+<li>The answers to the SRS dependencies and open questions.</li>
+<li>The business model canvas and the delivery gates.</li>
+</ol>
+<p>Questions about one subsystem are in the Blue and GRC explainers. A tip for any question: answer in three moves. Say what it does. Say why it was built that way. Then open the screen or the file and show it.</p>
+
+<h1>2. The thirty-second answer</h1>
+<div class="box">
+<p><b>"What is your project?"</b></p>
+<p>Mobius is one platform that joins the Red team, the Blue team and GRC in a closed loop. GRC publishes which assets matter. Red attacks the most critical one and reports only what it can prove. Blue detects the attack from multi-vendor logs, explains every alert, and contains it safely. GRC then recalculates risk from that evidence. The three parts talk only through four REST contracts, so they run as one process for a demo or as separate containers. It is written in plain Python with no third-party packages, has 143 automated tests, and every AI decision has a deterministic check behind it.</p>
+</div>
+
+<h1>3. Cross-cutting questions and answers</h1>
+
+<h2>Integration and the closed loop</h2>
+<p class="q">Q1. Show me that the three subsystems are really integrated and not three demos side by side.</p>
+<p class="a">Run the closed loop and open the trace timeline. Every entry was written by a different subsystem and all carry the same exercise run ID. Then show cause and effect: the residual risk number in GRC changed at the second Red delivered a finding, and again at the second Blue reported containment. In split Docker mode these are calls between separate containers, and the CI log shows it.</p>
+
+<p class="q">Q2. What are the four cross-course APIs?</p>
+<p class="a">API-01: GRC gives asset profiles to Red and Blue. API-02: Red tags its traffic with X-Exercise-Run-ID and X-Attack-Stage. API-03: Red posts verified findings to GRC as JSON or SARIF. API-04: Blue posts incidents with MTTD, MTTC and MTTR to GRC.</p>
+
+<p class="q">Q3. What does each subsystem do with the data it receives?</p>
+<p class="a">Red uses criticality to choose what to attack first. Blue uses it to set severity and to decide whether a person must approve containment. GRC uses findings to raise inherent risk and mark controls as drifting, and uses incidents to lower residual risk and write the after-action review. "Upstream data triggers real downstream behaviour" is the test, and each of these is visible in the console.</p>
+
+<p class="q">Q4. How did you freeze the contracts? (DEP-01)</p>
+<p class="a">Four JSON Schema files in <code>mobius/core/schemas</code>. A validator written in the project checks every request against them. UUIDs for identifiers, UTC timestamps with milliseconds and Z, and a fixed pattern for the run ID. A body that does not match is answered with HTTP 422 and nothing is stored.</p>
+
+<p class="q">Q5. What happens if the same finding or incident is delivered twice?</p>
+<p class="a">Each delivery has an idempotency key and a digest of its content. Same key and same content: HTTP 200 "duplicate ignored". Same key but different content: HTTP 409. Nothing is double-counted.</p>
+
+<p class="q">Q6. What if incident updates arrive out of order?</p>
+<p class="a">Each update has a sequence number. GRC keeps the highest as current, merges the timeline fields, and marks the late one as "accepted out of order". An impossible timeline, such as contained before detected, is rejected with 422.</p>
+
+<p class="q">Q7. What if GRC is down while Red or Blue is working?</p>
+<p class="a">For reading asset profiles, they use the last good copy and mark it stale. For sending findings and incidents, the call goes into an outbox table and is replayed when GRC is back. The chaos suite tests this: it takes GRC down, checks the cache and the outbox, restores it, and checks the replay.</p>
+
+<p class="q">Q8. What are Standalone and Integrated modes? (A-04)</p>
+<p class="a">Integrated: live HTTP between the subsystems. Standalone: one subsystem alone, with its peers replaced by recorded JSON fixtures, so each course can be graded separately. A lone Red or Blue starts its own lab; a lone GRC replays recorded findings and incidents through its real API. Both modes are in the test suite and in CI.</p>
+
+<p class="q">Q9. Did you run it in Docker?</p>
+<p class="a">The Docker files are verified in GitHub Actions on every push: one container, four containers on the lab network, and three standalone containers. Each layout runs a smoke test that drives the real flow. Docker was not run on the development laptop, and we say so.</p>
+
+<h2>Architecture</h2>
+<p class="q">Q10. Describe the architecture in layers.</p>
+<p class="a">Five layers. User experience: the web console. Business services: the Red, Blue and GRC engines. Identity, safety and governance: sign-on, roles, allowlist, proof gate, guardrails, signed approvals, audit. Intelligence: the model, explanations, retrieval, planners, calculators. Integration and storage: the API server, contract validation, normaliser, SARIF, database.</p>
+
+<p class="q">Q11. Why one codebase and not three separate projects?</p>
+<p class="a">One command starts everything, which makes it easy to demonstrate. But the engines never share data by importing each other; they call each other's REST endpoints even inside one process. So the single process and the four containers run the same code path, and passing locally is evidence for the split deployment.</p>
+
+<p class="q">Q12. Why no frameworks or libraries?</p>
+<p class="a">Three reasons. It runs on any machine with Python 3.12 and nothing to install. Every member can explain every line, because there is no black box. And there is no supply-chain risk from packages. The cost is more code to write and test, which is why there are tests for the validator, the token code, the model, the PDF reader and the optimiser.</p>
+
+<p class="q">Q13. Why SQLite?</p>
+<p class="a">It is in the standard library, it is a single file, and it gives transactions and triggers. Records are JSON documents in one table, events are indexed by entity and time, and the audit table is protected by triggers. For the split deployment each service has its own file, which is correct: services must not share a database.</p>
+
+<p class="q">Q14. How does single sign-on work?</p>
+<p class="a">Signing in returns a token signed with HMAC-SHA256 using a platform secret. Every container has the same secret, so a token from one is accepted by all. Passwords are stored as salted PBKDF2 hashes. The token carries the role, and the server checks the role's permissions on every request.</p>
+
+<p class="q">Q15. How do you enforce separation of duties?</p>
+<p class="a">A permission table per role. The Red operator can launch campaigns but cannot approve containment. The SOC analyst can approve containment but cannot sign risk acceptance. Only the CISO can sign. The administrator manages the platform but cannot attack or approve. The auditor reads everything and changes nothing. A test checks each of these with real requests.</p>
+
+<p class="q">Q16. What makes the audit log trustworthy?</p>
+<p class="a">It is append-only. Each row stores the SHA-256 of the previous row, so removing or editing a row breaks the chain. Database triggers refuse UPDATE and DELETE on the table. The Admin page can re-verify the chain, and a test tampers with the file and expects verification to fail.</p>
+
+<h2>AI and governance</h2>
+<p class="q">Q17. Where exactly do you use AI?</p>
+<p class="a">Two places. Machine learning: Blue's behaviour model, trained in the project. Language tasks: analyst briefs, report summaries, policy wording, answers to regulation questions. Everything else, including finding verification, risk scores, BIA checks, the optimiser and approvals, is ordinary deterministic code.</p>
+
+<p class="q">Q18. Which language model do you use?</p>
+<p class="a">By default, a local engine: code that turns computed facts into text with templates. It needs no network. The platform also has adapters for Ollama and for the Anthropic API that an administrator can enable for non-sensitive tasks. Those adapters have automatic fallback to the local engine. We did not run them against live services during development, so we present them as implemented, not as measured.</p>
+
+<p class="q">Q19. Why did you make the default a local engine and not a real LLM?</p>
+<p class="a">The demo must work in an exam room with no internet and no API key, and results must be repeatable. Also the SRS forbids sending sensitive data outside. Designing every task as "facts plus template, optionally rephrased by a model" gives all three: offline, repeatable, and safe.</p>
+
+<p class="q">Q20. What does "LLM non-authority" mean in your code? (A-03)</p>
+<p class="a">A model may plan, translate and explain. It may never be the only authority for whether a weakness exists, for risk or BIA arithmetic, or for a high-impact approval. In the code those three paths contain no model call at all: a verifier, a formula, and a signed human decision.</p>
+
+<p class="q">Q21. Which tasks may go to an external model? (OQ-01)</p>
+<p class="a">Only tasks marked as not sensitive: regulation questions, policy wording, Red's planning notes and summaries. Blue's triage and explanation are marked sensitive and stay local whatever the setting. Before any external call a scrubber masks IP addresses, e-mail addresses, tokens and secret-looking values.</p>
+
+<p class="q">Q22. How do you control AI cost?</p>
+<p class="a">Every call is metered: task, tokens in, tokens out, latency, provider. There is a token budget per exercise run and per day. When a budget is reached, the router uses the compact template instead. The FinOps page shows real token counts and what they would cost at an external model's list price. A full loop on one target used about 4,600 tokens, which would be about five US cents.</p>
+
+<p class="q">Q23. What happens if the AI provider times out or refuses?</p>
+<p class="a">The router catches the failure and returns the deterministic text for that task, and records a fallback. The user sees an answer either way. One of the chaos tests simulates a provider timeout and checks this.</p>
+
+<p class="q">Q24. What are your AI quality gates?</p>
+<p class="a">Eight checks shown in Admin, AI governance: citation validity, proof-of-concept precision (no hallucinated findings), proof-of-concept reproducibility, explanation completeness, detector F1 on the test set, SARIF validity, contract conformance of stored records, and AI provider fallback. They are computed from stored results, not typed in.</p>
+
+<p class="q">Q25. How do you comply with ISO/IEC 42001 and the PDPL?</p>
+<p class="a">All data is synthetic, so no real personal data exists in the system. Every AI component is in a registry with its purpose, data, limits and human oversight, computed from live settings. High-impact actions need a person. This is a classroom mapping to those frameworks, not a certification.</p>
+
+<h2>Safety</h2>
+<p class="q">Q26. What stops the Red subsystem from being misused?</p>
+<p class="a">It can only connect to this computer and one private lab network. That list is a constant in the code and is checked on the resolved address before any connection. The Guardrails tab lets you try an outside address and see the refusal.</p>
+
+<p class="q">Q27. What stops the Blue subsystem from causing an outage?</p>
+<p class="a">A protected list of infrastructure and accounts, a limit on automatic actions per ten minutes, mandatory human approval for Tier 1 and Tier 2 assets, and no automatic action when the detector is uncertain.</p>
+
+<p class="q">Q28. Is any real personal data used? (A-01)</p>
+<p class="a">No. The bank, its staff, assets, budgets, vendor contract and incidents are invented. Internal addresses are private ranges, and attacker addresses come from ranges reserved for documentation and testing.</p>
+
+<h2>Engineering quality</h2>
+<p class="q">Q29. How is it tested?</p>
+<p class="a">143 automated tests in six files: core contracts and security, Red, Blue, GRC, the purple loop, and standalone mode. Many are end to end: they start a private instance on free ports with a temporary database and drive real HTTP. CI runs them on Linux and Windows.</p>
+
+<p class="q">Q30. What is the chaos suite?</p>
+<p class="a">Thirteen fault-injection tests that anyone can run from the console or with <code>py mobius.py chaos</code>: duplicate and conflicting deliveries, malformed JSON, an unverified finding, a bad SARIF file, out-of-order and duplicate incidents, an impossible timeline, out-of-order and duplicate telemetry, a GRC outage with cache and outbox, replay, and an AI provider timeout. All thirteen pass.</p>
+
+<p class="q">Q31. What is the evasion round?</p>
+<p class="a">A three-round exercise on one target. Round 1: a plain campaign against a signature WAF. Round 2: Red slows down and changes its encoding. Round 3: the same, after Blue deployed virtual patches built from the first two rounds. Measured: 15, 16 and 9 verified findings. Blue detected all three rounds in under 1.5 seconds each.</p>
+
+<p class="q">Q32. How do you keep secrets out of the repository? (Gate 0)</p>
+<p class="a">A <code>.gitignore</code> for runtime data, a gitleaks scan in CI on the full history, and a pull-request template with a checklist. The only credentials in the repository are the demo personas of the synthetic lab, in one clearly named file.</p>
+
+<p class="q">Q33. What would you do next with more time?</p>
+<p class="a">Run the external model adapters against live services and measure them. Train the model on real captured logs. Add OCR for scanned regulations. Replace the device simulators with real lab VMs. Add more risk-treatment analytics, such as sensitivity of the optimiser to the cost estimates.</p>
+
+<p class="q">Q34. What are the main limits of the project?</p>
+<p class="a">The lab and its logs are simulated. Model numbers describe that lab. Regulation texts are summaries. The default language engine is template-based. Docker was verified in CI only. We state these in the README so nobody is misled.</p>
+
+<h1 class="newpage">4. SRS traceability: all 59 features</h1>
+<p>This table is generated from <code>mobius/data/srs_traceability.json</code>, the same file the console shows in Admin, tab "SRS traceability". Priorities: P0 and P1 are mandatory, P2 is stretch, P3 is bonus.</p>
+{{SRS_TABLE}}
+
+<h1 class="newpage">5. Rubric map</h1>
+<h2>Per course (100 points each)</h2>
+<table>
+<tr><th>Dimension</th><th>CNC 418 Red</th><th>CNC 411 Blue</th><th>CNC 419 GRC</th></tr>
+<tr><td>1. Core domain engineering (30)</td><td>M02: four target areas (web, logic, LLM, mobile API), built from scratch</td><td>M05 and M06-01: five parsers into one schema; ten correlation rules</td><td>M08, M09, M10-01..02, E03: knowledge base, PDF ingestion, policies, mapping with rationale, conflicts, six risk methods, STRIDE and SPOF</td></tr>
+<tr><td>2. AI, automation and guardrails (20)</td><td>M03, M04, E01: memory, chains, proof gate with 0 unverified, hard-coded allowlist, WAF adaptation</td><td>M06-02..05, M07, E02: model, exact explanations, confusion matrix, drift fallback, vendor-neutral response, self-outage guardrail, human approval</td><td>M11, M12: exact budget optimiser, BIA rule with RPO checked separately, SLA audit, after-action reviews, breach clocks, signed sign-off</td></tr>
+<tr><td>3. Cross-course ecosystem (20)</td><td>Reads API-01, tags with API-02, exports JSON and SARIF 2.1.0 over API-03</td><td>Reads API-01 to weight alerts, correlates tagged traffic after detection, validates virtual patches, exports KPIs over API-04</td><td>Publishes API-01; raises inherent risk on API-03; recalculates residual risk on API-04</td></tr>
+<tr><td>4. Live purple demo and oral (15)</td><td>Campaign on an unseen target layout (Admin, System)</td><td>Simulator with three or more attacks, explanation and containment live</td><td>Live risk movement, sample regulation upload, sign-off workflow</td></tr>
+<tr><td>5. Report, SRS, canvas, repository (15)</td><td colspan="3">Technical reports with decision records, this pack with the canvas, role separation (M01-06), FinOps page (E05-01), Docker files and CI on GitHub</td></tr>
+</table>
+
+<h2>Bonus (100 points)</h2>
+<table>
+<tr><th>Dimension</th><th>Weight</th><th>Evidence in Mobius</th></tr>
+<tr><td>End-to-end functional integration</td><td>25%</td><td>Mission control, "Run the closed loop"; residual risk 21.7, 33.8, 21.5</td></tr>
+<tr><td>Interoperability and data integrity</td><td>20%</td><td>Schemas, UUIDs, UTC, HTTP 422, duplicate and out-of-order handling; chaos tests 1 to 10</td></tr>
+<tr><td>Adversarial capability and verification</td><td>15%</td><td>Purple, "Evasion round": 15, 16, 9 findings; Blue detects every round</td></tr>
+<tr><td>Resilience and failure handling</td><td>15%</td><td>Chaos tests 11 to 13: peer outage, stale cache, outbox replay, AI fallback</td></tr>
+<tr><td>AI assurance and safety</td><td>10%</td><td>Proof gate, exact explanations, human approvals, AI registry, signed sign-off</td></tr>
+<tr><td>Unified operational experience</td><td>5%</td><td>Purple, "Trace timeline": asset to after-action review in one view</td></tr>
+<tr><td>Technical defence and evidence</td><td>10%</td><td>Architecture page, decision records, time-stamped job logs, this pack</td></tr>
+</table>
+
+<h1>6. SRS assumptions, dependencies and open questions</h1>
+<table>
+<tr><th>ID</th><th>Question or rule</th><th>Mobius answer</th></tr>
+<tr><td>A-01</td><td>Only synthetic data; nothing sensitive to external models</td><td>Invented bank; sensitive tasks are local-only; scrubber before any external call</td></tr>
+<tr><td>A-02</td><td>Isolated lab sandbox</td><td>Lab on loopback or the Docker network 172.28.0.0/24; Red cannot reach anything else</td></tr>
+<tr><td>A-03</td><td>LLM is never the sole authority</td><td>Verification, arithmetic and approvals contain no model call</td></tr>
+<tr><td>A-04</td><td>Standalone and Integrated modes</td><td>Both implemented, tested, and run in CI</td></tr>
+<tr><td>DEP-01</td><td>Schema freeze</td><td>Four JSON Schemas, validated on every call; UUID and UTC rules</td></tr>
+<tr><td>DEP-02</td><td>Run ID not used as a model feature</td><td>Tag stored as a label; model reads an allowed-fields view; test compares features with and without tags</td></tr>
+<tr><td>OQ-01</td><td>Local or external models, and budget</td><td>Per-task sensitivity; local by default; budgets per run and per day with template fallback</td></tr>
+<tr><td>OQ-02</td><td>Agent state and loop control</td><td>Short structured notes instead of response bodies (about 9 to 1); step budget, duplicate check, rate governor</td></tr>
+<tr><td>OQ-03</td><td>Which SOAR drivers</td><td>FortiGate REST, Cisco command line, Linux iptables agent, Windows PowerShell agent, Active Directory</td></tr>
+<tr><td>OQ-04</td><td>How conflicts are shown</td><td>Both citations side by side, explanation, options, pending legal review, signed human decision</td></tr>
+</table>
+
+<h1>7. Business model canvas</h1>
+<table>
+<tr><th>Block</th><th>Content</th></tr>
+<tr><td>1. Problem</td><td>Scanners miss logic flaws and report unproven findings. Multi-vendor SOCs suffer alert fatigue and opaque models. Risk registers go stale as soon as something is exploited. Today these are three tool families that do not share evidence.</td></tr>
+<tr><td>2. Customers</td><td>Buyer: the CISO of a regulated mid-size organisation (bank, payments, insurance, health). Users: application security engineers, SOC analysts, risk and compliance officers, auditors.</td></tr>
+<tr><td>3. Value proposition</td><td>One security nervous system that proves what is exploitable, contains threats with explanations a person can check, and updates risk and compliance from that evidence automatically.</td></tr>
+<tr><td>4. Solution and moat</td><td>Proof-based Red, explainable vendor-neutral Blue, standard-neutral GRC. The moat is the closed loop: a verified exploit moves a risk score and a budget decision with no re-typing.</td></tr>
+<tr><td>5. Key metrics</td><td>0 unverified findings exported. Precision 0.996 and recall 0.962 on the lab test set. Tagged attack detected in about 1 second. 13 of 13 resilience tests passing.</td></tr>
+<tr><td>6. Cost structure</td><td>Local engine: no cost per call. A full loop uses about 4,600 tokens, about USD 0.05 on an external model. SRS planning estimates for comparison: USD 0.18 per Red campaign, 0.01 per triage, 0.30 per regulation. Infrastructure: one small container per subsystem.</td></tr>
+<tr><td>7. Revenue</td><td>Yearly subscription in three plans (Starter, Professional, Enterprise) by number of assets and modules, plus usage add-ons. The plan limits are enforced in the product.</td></tr>
+<tr><td>8. AI governance and trust</td><td>Synthetic data only. Sensitive tasks never leave the machine. No model decides a finding, a score or an approval. AI registry in the style of ISO/IEC 42001. Signed approvals and a tamper-evident audit log.</td></tr>
+</table>
+
+<h1>8. Delivery gates</h1>
+<table>
+<tr><th>Gate</th><th>What the SRS asks</th><th>Status</th></tr>
+<tr><td>0. Kickoff and DevSecOps</td><td>Repository with .gitignore, pull-request template, secret scanning, branch protection</td><td>Done in the repository, except branch protection, which is a GitHub setting the owner turns on (Settings, Branches)</td></tr>
+<tr><td>1. Architecture review</td><td>SRS designs, business canvas, frozen schemas</td><td>Architecture page, decision records, contracts page, canvas, schema files</td></tr>
+<tr><td>2. Alpha integration</td><td>Each subsystem builds with docker-compose using fixtures; API-01 to API-03 to API-04 without schema errors</td><td>Standalone and split compose files, both run in CI with smoke tests</td></tr>
+<tr><td>3. Chaos and pre-release</td><td>Chaos tests, demo videos, reports with decision records</td><td>Chaos suite done. Reports for Blue and GRC are in this folder. The videos must be recorded by the team; scripts are provided</td></tr>
+<tr><td>4. Production and purple demo</td><td>Live presentations, joint demo, optional evasion round, oral defence</td><td>Demo script in the Platform Guide; evasion round in the console</td></tr>
+</table>

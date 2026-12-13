@@ -44,7 +44,7 @@ export function icon(name) {
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.loop}"/></svg>`;
   return t.content.firstChild;
 }
-export const TEAM = { loop: "#a78bfa", red: "#ff6b6b", blue: "#4f9dff", grc: "#34d399", admin: "#f0b354" };
+export const TEAM = { loop: "var(--focus)", red: "var(--team-red)", blue: "var(--team-blue)", grc: "var(--team-grc)", admin: "var(--ink-3)" };
 
 // ---------------------------------------------------------------- theme
 export const theme = {
@@ -95,8 +95,9 @@ export async function act(button, fn, okMessage) {
 
 // ------------------------------------------------------------- formatting
 export const fmt = {
-  time: (utc) => utc ? new Date(utc).toLocaleTimeString([], { hour12: false }) : "-",
-  date: (utc) => utc ? new Date(utc).toLocaleString([], { hour12: false, dateStyle: "medium", timeStyle: "medium" }) : "-",
+  // every timestamp in the platform is UTC, and the console shows it as UTC (the clock in the top bar is UTC too)
+  time: (utc) => utc ? String(utc).slice(11, 19) : "-",
+  date: (utc) => utc ? `${String(utc).slice(0, 10)} ${String(utc).slice(11, 19)}` : "-",
   secs: (s) => s === null || s === undefined ? "-" : s < 1 ? `${Math.round(s * 1000)} ms` : s < 90 ? `${s.toFixed(1)} s` : s < 5400 ? `${(s / 60).toFixed(1)} min` : `${(s / 3600).toFixed(1)} h`,
   mins: (m) => m === null || m === undefined ? "-" : m < 120 ? `${m} min` : m < 2880 ? `${(m / 60).toFixed(m % 60 ? 1 : 0)} h` : `${(m / 1440).toFixed(m % 1440 ? 1 : 0)} d`,
   usd: (n) => n === null || n === undefined ? "-" : "$" + Math.round(n).toLocaleString("en-US"),

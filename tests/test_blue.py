@@ -207,6 +207,18 @@ class TestTriage(unittest.TestCase):
         self.assertEqual(t["asset_context_source"], "live")
         self.assertIn("Tier 1", t["brief"])
 
+    def test_brief_always_matches_the_incident_state(self):
+        """A brief that still says 'needs review' after a rule confirmed the alert would mislead the analyst."""
+        blue = fresh()
+        for scenario in ("kerberoasting", "web_attack", "lateral_movement"):
+            blue.simulate(scenario)
+        blue.simulate("dns_tunneling", "stealth")
+        incidents = blue.incidents()
+        self.assertGreaterEqual(len(incidents), 4)
+        for i in incidents:
+            self.assertEqual(i["triage"]["brief"].startswith("NEEDS HUMAN REVIEW"), bool(i["xai"]["uncertain"]), i["title"])
+            self.assertIn(f"Confidence {i['confidence']:.0%}", i["triage"]["brief"], i["title"])
+
 
 class TestDrift(unittest.TestCase):
     def test_unseen_variant_is_escalated_not_acted_on(self):

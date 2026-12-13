@@ -201,6 +201,7 @@ class BlueEngine:
                 existing["detection_source"] = source
                 existing["title"] = existing["title"].replace(" (low confidence, needs review)", "")
                 existing["severity"] = SEVERITY.get(existing["asset_tier"], "low")
+                existing["triage"] = self._triage(existing, window)   # the brief must match the confirmed state
                 self._respond(existing, "system")
             self._save(existing)
             return existing

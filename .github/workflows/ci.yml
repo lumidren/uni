@@ -24,8 +24,14 @@ jobs:
       # No dependencies to install: Mobius uses the Python standard library only.
       - name: Compile every module
         run: python -m compileall -q mobius tests tools mobius.py
-      - name: Run the test suite (134 tests, includes live campaigns and the evasion round)
-        run: python mobius.py test -v
+      - name: Run the test suite (includes live campaigns and the evasion round)
+        shell: bash
+        run: |
+          set -o pipefail
+          python mobius.py test -v 2>&1 | tee test.log
+      - name: Show failed tests as annotations
+        if: failure()
+        run: python tools/ci_annotate.py tests test.log
 
   docker:
     name: Docker (all-in-one and split)
@@ -64,4 +70,5 @@ jobs:
       - name: Run gitleaks
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
-          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --report-format json --report-path gitleaks.json --exit-code 0
+          python3 tools/ci_annotate.py gitleaks gitleaks.json

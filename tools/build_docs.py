@@ -1,0 +1,116 @@
+"""Build the explanation PDFs from the plain HTML sources in docs/src.
+
+    py tools/build_docs.py            build every document
+    py tools/build_docs.py red        build only the sources whose file name contains "red"
+
+Each source is an HTML fragment that starts with one comment line:
+
+    <!-- file: Mobius-1-Platform-Guide | title: ... | subtitle: ... -->
+
+The script adds the shared plain style and the title block, fills in the tables that are generated
+from project data (so the documents cannot drift away from the code), and prints the page to
+docs/pdf with the Edge or Chrome that is already installed.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from html2pdf import html_to_pdf  # noqa: E402
+
+SRC, OUT = ROOT / "docs" / "src", ROOT / "docs" / "pdf"
+
+STYLE = """
+@page { size: A4; margin: 2cm 2.1cm 2cm 2.1cm; @bottom-center { content: counter(page); font-family: Calibri, Arial, sans-serif; font-size: 9pt; color: #555; } }
+* { box-sizing: border-box; }
+body { font-family: Calibri, Carlito, Arial, sans-serif; font-size: 11pt; line-height: 1.42; color: #111; margin: 0; }
+.title { font-size: 26pt; font-weight: 700; line-height: 1.15; margin: 0 0 4pt; }
+.subtitle { font-size: 13pt; color: #333; margin: 0 0 10pt; }
+.meta { font-size: 10.5pt; color: #333; margin: 0 0 18pt; padding-bottom: 10pt; border-bottom: 1px solid #999; }
+h1 { font-size: 17pt; margin: 22pt 0 6pt; page-break-after: avoid; }
+h2 { font-size: 13.5pt; margin: 16pt 0 4pt; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 12pt 0 3pt; page-break-after: avoid; }
+h1.newpage { page-break-before: always; margin-top: 0; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+li { margin-bottom: 3pt; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f3f3f3; border: 1px solid #ccc; padding: 6pt 8pt; margin: 0 0 9pt;
+      white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 9.5pt; }
+th, td { border: 1px solid #888; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #e9e9e9; }
+tr { page-break-inside: avoid; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+figure { margin: 8pt 0 12pt; page-break-inside: avoid; }
+figure img { width: 100%; border: 1px solid #777; display: block; }
+figcaption { font-size: 9.5pt; color: #333; margin-top: 3pt; }
+.q { font-weight: 700; margin: 10pt 0 2pt; page-break-after: avoid; }
+.a { margin: 0 0 6pt; }
+.say { border-left: 3px solid #777; padding: 2pt 0 2pt 9pt; margin: 4pt 0 9pt; color: #222; }
+.box { border: 1px solid #888; padding: 6pt 9pt; margin: 6pt 0 10pt; page-break-inside: avoid; }
+.small { font-size: 9.5pt; color: #333; }
+.toc p { margin: 0 0 2pt; }
+"""
+
+
+def srs_table() -> str:
+    data = json.loads((ROOT / "mobius" / "data" / "srs_traceability.json").read_text(encoding="utf-8"))
+    rows = "".join(
+        f"<tr><td class='mono'>{f['id']}</td><td>{html.escape(f['name'])}</td><td>{f['priority']}</td>"
+        f"<td class='mono'>{html.escape(f['code'])}</td><td class='mono'>{html.escape(f['test'])}</td><td>{html.escape(f['ui'])}</td></tr>"
+        for f in data["features"])
+    return ("<table><tr><th>ID</th><th>Feature</th><th>Pri.</th><th>Where the code is</th><th>Test that proves it</th>"
+            f"<th>Where to see it</th></tr>{rows}</table>")
+
+
+def srs_rows(prefixes: str) -> str:
+    wanted = tuple(p.strip() for p in prefixes.split(","))
+    data = json.loads((ROOT / "mobius" / "data" / "srs_traceability.json").read_text(encoding="utf-8"))
+    rows = "".join(
+        f"<tr><td class='mono'>{f['id']}</td><td>{html.escape(f['name'])}</td><td class='mono'>{html.escape(f['test'])}</td>"
+        f"<td>{html.escape(f['ui'])}</td></tr>" for f in data["features"] if f["id"].startswith(wanted))
+    return f"<table><tr><th>ID</th><th>Feature</th><th>Test that proves it</th><th>Where to see it</th></tr>{rows}</table>"
+
+
+def figure(name: str, caption: str) -> str:
+    return f"<figure><img src='../img/{name}.jpg' alt=''><figcaption>{caption}</figcaption></figure>"
+
+
+def build(source: Path) -> bool:
+    text = source.read_text(encoding="utf-8")
+    head = re.match(r"\s*<!--(.*?)-->", text, re.S)
+    meta = dict(part.strip().split(":", 1) for part in head.group(1).split("|"))
+    meta = {k.strip(): v.strip() for k, v in meta.items()}
+    body = text[head.end():]
+    body = body.replace("{{SRS_TABLE}}", srs_table())
+    body = re.sub(r"\{\{SRS:([^}]+)\}\}", lambda m: srs_rows(m.group(1)), body)
+    body = re.sub(r"\{\{FIG:([^|}]+)\|([^}]+)\}\}", lambda m: figure(m.group(1).strip(), m.group(2).strip()), body)
+    page = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(meta['title'])}</title><style>{STYLE}</style></head><body>"
+            f"<p class='title'>{meta['title']}</p><p class='subtitle'>{meta.get('subtitle', '')}</p>"
+            f"<p class='meta'>Prepared by lumidren &nbsp;|&nbsp; {meta.get('course', 'CNC 418, CNC 411, CNC 419')} &nbsp;|&nbsp; Fall 2026</p>"
+            f"{body}</body></html>")
+    left = re.findall(r"\{\{[^}]*\}\}", page)
+    if left:
+        print(f"  unresolved tokens in {source.name}: {left[:3]}")
+        return False
+    temp = SRC / f"_{source.stem}.build.html"
+    temp.write_text(page, encoding="utf-8")
+    try:
+        ok = html_to_pdf(temp, OUT / f"{meta['file']}.pdf")
+    finally:
+        temp.unlink(missing_ok=True)
+    print(("  wrote " if ok else "  FAILED ") + f"docs/pdf/{meta['file']}.pdf")
+    return ok
+
+
+if __name__ == "__main__":
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    sources = [s for s in sorted(SRC.glob("*.html")) if only in s.name and not s.name.startswith("_")]
+    results = [build(s) for s in sources]
+    sys.exit(0 if results and all(results) else 1)

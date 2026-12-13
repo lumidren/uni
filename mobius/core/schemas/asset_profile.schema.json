@@ -1,0 +1,32 @@
+{
+  "$id": "mobius/asset_profile/v1",
+  "title": "AssetProfile (API-01)",
+  "description": "One synthetic enterprise asset as published by GRC to Red and Blue.",
+  "type": "object",
+  "required": ["asset_id", "hostname", "ip_or_url", "asset_type", "criticality_tier",
+               "mtd_minutes", "rpo_minutes", "applicable_standards"],
+  "properties": {
+    "asset_id": {"type": "string", "format": "uuid"},
+    "hostname": {"type": "string", "minLength": 1},
+    "display_name": {"type": "string"},
+    "ip_or_url": {"type": "string", "minLength": 1},
+    "ip": {"type": "string"},
+    "asset_type": {"type": "string", "enum": ["web_app", "api", "mobile_backend", "llm_chatbot", "windows_ad",
+                                              "windows_host", "linux_host", "firewall", "switch", "database",
+                                              "dns", "backup", "siem", "grc"]},
+    "criticality_tier": {"type": "integer", "minimum": 1, "maximum": 4},
+    "mtd_minutes": {"type": "integer", "minimum": 1},
+    "rto_minutes": {"type": "integer", "minimum": 0},
+    "wrt_minutes": {"type": "integer", "minimum": 0},
+    "rpo_minutes": {"type": "integer", "minimum": 0},
+    "applicable_standards": {"type": "array", "items": {"type": "string"}},
+    "business_owner": {"type": "string"},
+    "business_service": {"type": "string"},
+    "data_classes": {"type": "array", "items": {"type": "string"}},
+    "depends_on": {"type": "array", "items": {"type": "string", "format": "uuid"}},
+    "protected_infrastructure": {"type": "boolean"},
+    "in_red_scope": {"type": "boolean"},
+    "synthetic": {"type": "boolean"},
+    "updated_utc": {"type": "string", "format": "date-time"}
+  }
+}

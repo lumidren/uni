@@ -1,0 +1,28 @@
+{
+  "$id": "mobius/event/v1",
+  "title": "Normalized telemetry event (M05-04, ECS/OCSF aligned)",
+  "description": "Every vendor log line becomes exactly this shape. `labels` holds exercise ground truth and is never given to the ML model.",
+  "type": "object",
+  "required": ["event_id", "timestamp_utc", "source", "vendor", "category", "action", "raw_log"],
+  "properties": {
+    "event_id": {"type": "string"},
+    "timestamp_utc": {"type": "string", "format": "date-time"},
+    "source": {"type": "string", "enum": ["network", "windows", "linux", "web"]},
+    "vendor": {"type": "string"},
+    "category": {"type": "string", "enum": ["authentication", "network", "process", "dns", "web",
+                                            "persistence", "privilege", "kerberos", "arp", "system"]},
+    "action": {"type": "string"},
+    "outcome": {"type": "string", "enum": ["success", "failure", "allowed", "blocked", "unknown"]},
+    "src_ip": {"type": ["string", "null"]},
+    "dst_ip": {"type": ["string", "null"]},
+    "dst_port": {"type": ["integer", "null"]},
+    "host_id": {"type": ["string", "null"]},
+    "hostname": {"type": ["string", "null"]},
+    "user": {"type": ["string", "null"]},
+    "process": {"type": ["string", "null"]},
+    "mitre_hint": {"type": ["string", "null"]},
+    "details": {"type": "object"},
+    "labels": {"type": "object"},
+    "raw_log": {"type": "string"}
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$id": "mobius/finding/v1",
+  "title": "Finding (API-03)",
+  "description": "One VERIFIED vulnerability sent by Red to GRC. Unverified findings are rejected.",
+  "type": "object",
+  "required": ["finding_id", "exercise_run_id", "asset_id", "title", "vuln_class", "domain", "severity",
+               "cvss", "cwe", "stride", "mitre_attack", "verified", "verification", "poc", "chain_steps",
+               "discovered_utc"],
+  "properties": {
+    "finding_id": {"type": "string", "format": "uuid"},
+    "exercise_run_id": {"type": "string", "pattern": "^run-\\d{8}-[a-z0-9]{6}$"},
+    "asset_id": {"type": "string", "format": "uuid"},
+    "title": {"type": "string", "minLength": 3},
+    "description": {"type": "string"},
+    "vuln_class": {"type": "string", "minLength": 2},
+    "domain": {"type": "string", "enum": ["web", "business_logic", "llm", "mobile_api", "chain"]},
+    "severity": {"type": "string", "enum": ["critical", "high", "medium", "low", "info"]},
+    "cvss": {
+      "type": "object",
+      "required": ["version", "vector", "base_score"],
+      "properties": {
+        "version": {"type": "string", "enum": ["3.1"]},
+        "vector": {"type": "string", "pattern": "^CVSS:3\\.1/AV:[NALP]/AC:[LH]/PR:[NLH]/UI:[NR]/S:[UC]/C:[NLH]/I:[NLH]/A:[NLH]$"},
+        "base_score": {"type": "number", "minimum": 0, "maximum": 10}
+      }
+    },
+    "cwe": {"type": "string", "pattern": "^CWE-\\d+$"},
+    "stride": {"type": "array", "minItems": 1,
+               "items": {"type": "string", "enum": ["Spoofing", "Tampering", "Repudiation",
+                                                    "Information Disclosure", "Denial of Service",
+                                                    "Elevation of Privilege"]}},
+    "mitre_attack": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^T\\d{4}(\\.\\d{3})?$"}},
+    "verified": {"type": "boolean", "const": true},
+    "verification": {
+      "type": "object",
+      "required": ["method", "evidence", "verified_utc"],
+      "properties": {
+        "method": {"type": "string", "minLength": 3},
+        "evidence": {"type": "string", "minLength": 8},
+        "verified_utc": {"type": "string", "format": "date-time"},
+        "reproducible": {"type": "boolean"},
+        "confidence": {"type": "string"}
+      }
+    },
+    "poc": {
+      "type": "object",
+      "required": ["steps"],
+      "properties": {
+        "steps": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+        "curl": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    },
+    "chain_steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["order", "title", "result"],
+        "properties": {
+          "order": {"type": "integer", "minimum": 1},
+          "title": {"type": "string"},
+          "finding_ref": {"type": "string"},
+          "technique": {"type": "string"},
+          "result": {"type": "string"}
+        }
+      }
+    },
+    "endpoint": {"type": "object"},
+    "attack_stage": {"type": "string"},
+    "remediation": {"type": "string"},
+    "regulatory_exposure": {"type": "array", "items": {"type": "string"}},
+    "discovered_utc": {"type": "string", "format": "date-time"}
+  }
+}

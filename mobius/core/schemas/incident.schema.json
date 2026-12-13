@@ -1,0 +1,70 @@
+{
+  "$id": "mobius/incident/v1",
+  "title": "Incident (API-04)",
+  "description": "One Blue Team incident with its explanation, timeline, KPIs and containment status.",
+  "type": "object",
+  "required": ["incident_id", "asset_id", "title", "technique", "severity", "confidence", "detection_source",
+               "xai", "timeline", "kpi", "containment", "status", "sequence", "updated_utc"],
+  "properties": {
+    "incident_id": {"type": "string", "format": "uuid"},
+    "exercise_run_id": {"type": ["string", "null"]},
+    "asset_id": {"type": "string", "format": "uuid"},
+    "title": {"type": "string", "minLength": 3},
+    "technique": {"type": "string", "pattern": "^T\\d{4}(\\.\\d{3})?$"},
+    "technique_name": {"type": "string"},
+    "tactic": {"type": "string"},
+    "severity": {"type": "string", "enum": ["critical", "high", "medium", "low", "info"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "detection_source": {"type": "string", "enum": ["rule", "ml", "hybrid"]},
+    "xai": {
+      "type": "object",
+      "required": ["summary", "features", "evidence_event_ids", "reasoning"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 10},
+        "features": {"type": "array", "minItems": 1, "items": {
+          "type": "object",
+          "required": ["name", "value", "contribution"],
+          "properties": {"name": {"type": "string"}, "value": {"type": "number"},
+                         "contribution": {"type": "number"}, "meaning": {"type": "string"}}
+        }},
+        "evidence_event_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "reasoning": {"type": "string", "minLength": 10},
+        "rule_ids": {"type": "array", "items": {"type": "string"}},
+        "uncertain": {"type": "boolean"}
+      }
+    },
+    "timeline": {
+      "type": "object",
+      "required": ["detected_utc"],
+      "properties": {
+        "attack_start_utc": {"type": ["string", "null"], "format": "date-time"},
+        "detected_utc": {"type": "string", "format": "date-time"},
+        "contained_utc": {"type": ["string", "null"], "format": "date-time"},
+        "recovered_utc": {"type": ["string", "null"], "format": "date-time"}
+      }
+    },
+    "kpi": {
+      "type": "object",
+      "required": ["mttd_sec", "mttc_sec", "mttr_sec"],
+      "properties": {
+        "mttd_sec": {"type": ["number", "null"], "minimum": 0},
+        "mttc_sec": {"type": ["number", "null"], "minimum": 0},
+        "mttr_sec": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "containment": {
+      "type": "object",
+      "required": ["status", "actions"],
+      "properties": {
+        "status": {"type": "string", "enum": ["none", "pending_approval", "auto_contained", "contained",
+                                              "denied", "blocked_by_guardrail", "escalated_uncertain", "failed"]},
+        "actions": {"type": "array", "items": {"type": "object"}},
+        "virtual_patch": {"type": ["object", "null"]}
+      }
+    },
+    "related_finding_ids": {"type": "array", "items": {"type": "string"}},
+    "status": {"type": "string", "enum": ["open", "contained", "resolved"]},
+    "sequence": {"type": "integer", "minimum": 1},
+    "updated_utc": {"type": "string", "format": "date-time"}
+  }
+}

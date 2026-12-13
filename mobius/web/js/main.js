@@ -7,21 +7,20 @@ import { grcView } from "./views/grc.js";
 import { purpleView } from "./views/purple.js";
 import { adminView } from "./views/admin.js";
 
-const LOGO = '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="0.5" y="0.5" width="29" height="29" fill="none" stroke="currentColor" opacity="0.4"/>'
-  + '<path d="M6 15c0-2.900 1.900-4.800 4.300-4.800 4.400 0 5 9.600 9.400 9.600 2.400 0 4.300-1.900 4.300-4.800s-1.900-4.800-4.300-4.800c-4.400 0-5 9.600-9.400 9.600C7.900 19.800 6 17.900 6 15z" fill="none" stroke="currentColor" stroke-width="1.7"/>'
-  + '<rect x="23" y="4" width="3" height="3" style="fill:var(--focus)"/></svg>';
-const brand = () => h("div", { class: "brand" }, h("span", { html: LOGO }), h("div", {}, h("b", {}, "MOBIUS"), h("span", {}, "RED / BLUE / GRC")));
+const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">'
+  + '<path d="M6.5 16C4.3 16 3 14.2 3 12s1.3-4 3.5-4c4.200 0 6.800 8 11 8 2.2 0 3.5-1.8 3.5-4s-1.3-4-3.5-4c-4.2 0-6.8 8-11 8z"/></svg>';
+const brand = () => h("div", { class: "brand" }, h("span", { class: "mark", html: LOGO }), h("div", {}, h("b", {}, "Mobius"), h("span", {}, "Red · Blue · GRC platform")));
 const utc = () => `${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`;
 
 const ROUTES = [
-  { path: "/", label: "Mission control", group: "Platform", perm: "assets.read", view: overview, team: "loop", eyebrow: "Platform · one closed loop" },
-  { path: "/purple", label: "Purple loop and trace", group: "Platform", perm: "purple.view", view: purpleView, team: "loop", eyebrow: "Platform · purple team" },
-  { path: "/red", label: "Red operator console", group: "Workspaces", perm: "red.view", view: redView, course: "418", team: "red", eyebrow: "CNC 418 · Red team" },
-  { path: "/blue", label: "SOC workbench", group: "Workspaces", perm: "blue.view", view: blueView, course: "411", team: "blue", eyebrow: "CNC 411 · Blue team" },
-  { path: "/grc", label: "CISO and compliance", group: "Workspaces", perm: "grc.view", view: grcView, course: "419", team: "grc", eyebrow: "CNC 419 · Governance, risk, compliance" },
-  { path: "/admin", label: "Admin and FinOps", group: "Governance", perm: "audit.view", view: adminView, team: "admin", eyebrow: "Governance · platform" },
+  { path: "/", label: "Mission control", group: "Platform", perm: "assets.read", view: overview, icon: "loop", team: "loop", eyebrow: "Platform · one closed loop" },
+  { path: "/purple", label: "Purple loop and trace", group: "Platform", perm: "purple.view", view: purpleView, icon: "trace", team: "loop", eyebrow: "Platform · purple team" },
+  { path: "/red", label: "Red operator console", group: "Workspaces", perm: "red.view", view: redView, course: "418", icon: "red", team: "red", eyebrow: "CNC 418 · Red team" },
+  { path: "/blue", label: "SOC workbench", group: "Workspaces", perm: "blue.view", view: blueView, course: "411", icon: "blue", team: "blue", eyebrow: "CNC 411 · Blue team" },
+  { path: "/grc", label: "CISO and compliance", group: "Workspaces", perm: "grc.view", view: grcView, course: "419", icon: "grc", team: "grc", eyebrow: "CNC 419 · Governance, risk, compliance" },
+  { path: "/admin", label: "Admin and FinOps", group: "Governance", perm: "audit.view", view: adminView, icon: "admin", team: "admin", eyebrow: "Governance · platform" },
 ];
-const PERSONA_TEAM = { red_operator: "red", soc_analyst: "blue", ciso: "grc", admin: "admin", auditor: "admin" };
+const PERSONA = { red_operator: ["red", "red"], soc_analyst: ["blue", "blue"], ciso: ["grc", "grc"], admin: ["admin", "admin"], auditor: ["eye", "loop"] };
 let clockTimer = null;
 
 function shell(active) {
@@ -32,9 +31,9 @@ function shell(active) {
   for (const r of ROUTES.filter((r) => can(r.perm))) {
     if (r.group !== group) { group = r.group; nav.append(h("div", { class: "nav-group" }, group)); }
     nav.append(h("a", { href: `#${r.path}`, class: r === active ? "active" : "", "aria-current": r === active ? "page" : null, style: `--tc:${TEAM[r.team]}` },
-      h("i", { class: "sq", "aria-hidden": "true" }), r.label, r.course && h("small", {}, r.course)));
+      icon(r.icon), r.label, r.course && h("small", {}, r.course)));
   }
-  const lab = h("div", { class: "lab" }, h("span", { class: "pulse off" }), "lab: checking");
+  const lab = h("div", { class: "lab" }, h("span", { class: "pulse off" }), "Checking the lab");
   mount(document.getElementById("sidebar"), brand(), nav,
     h("div", { class: "side-foot" }, lab, "Synthetic data only. Red can reach loopback and the lab subnet, nothing else."));
   const u = state.user;
@@ -44,14 +43,14 @@ function shell(active) {
   clearInterval(clockTimer);
   clockTimer = setInterval(() => { clock.textContent = utc(); }, 1000);
   mount(document.getElementById("topbar"),
-    h("div", { class: "grow" }, h("span", { class: "crumb" }, "mobius"), h("span", { class: "crumb" }, active.group), h("b", {}, active.label)),
+    h("div", { class: "grow" }, h("span", { class: "crumb" }, active.group), h("b", {}, active.label)),
     clock, h("span", { id: "mode-badge" }), themeBtn,
     h("div", { class: "who" }, h("div", { class: "avatar" }, u.display_name.split(" ").filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]).slice(0, 2).join("")),
       h("div", {}, h("b", {}, u.display_name), h("span", {}, u.username))),
     h("button", { class: "icon-btn", "aria-label": "Sign out", title: "Sign out", onClick: logout }, icon("out")));
   api.get("/health").then((hl) => {
-    mount(document.getElementById("mode-badge"), badge(`${hl.mode}`, hl.mode === "integrated" ? "good" : "warn"));
-    mount(lab, h("span", { class: `pulse ${hl.lab ? "" : "off"}` }), hl.lab ? `lab online · ${hl.lab.variant}` : "lab: not in this process");
+    mount(document.getElementById("mode-badge"), badge(`${hl.mode} mode`, hl.mode === "integrated" ? "good" : "warn"));
+    mount(lab, h("span", { class: `pulse ${hl.lab ? "" : "off"}` }), hl.lab ? h("span", {}, "Lab online · layout ", mono(hl.lab.variant)) : "Lab not in this process");
   }).catch(() => {});
 }
 
@@ -86,10 +85,10 @@ async function loginView() {
   const form = h("form", { class: "row", onSubmit: (e) => { e.preventDefault(); act(e.submitter, () => signIn(() => api.post("/auth/login", { username: user.value, password: pass.value }))); } },
     user, pass, h("button", { type: "submit" }, "Sign in"));
   const ring = loopDiagram([
-    { step: "01 · GRC", name: "Publishes what matters", value: "criticality", color: TEAM.grc },
-    { step: "02 · RED", name: "Proves what is exploitable", value: "evidence", color: TEAM.red },
-    { step: "03 · BLUE", name: "Detects and contains", value: "response", color: TEAM.blue },
-    { step: "04 · GRC", name: "Recalculates risk", value: "decision", color: TEAM.grc }]);
+    { step: "GRC", name: "Publishes what matters", value: "Criticality", color: TEAM.grc, api: "API-01 →" },
+    { step: "Red", name: "Proves what is exploitable", value: "Evidence", color: TEAM.red, api: "API-02, API-03 →" },
+    { step: "Blue", name: "Detects and contains", value: "Response", color: TEAM.blue, api: "API-04 →" },
+    { step: "GRC", name: "Recalculates risk", value: "Decision", color: TEAM.grc }]);
   const row = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
   const sys = h("dl", { class: "sys" },
     row("console", [`${location.host}  `, h("span", { class: "ok" }, hl ? "online" : "unreachable")]),
@@ -101,16 +100,17 @@ async function loginView() {
   mount(document.getElementById("main"), h("div", { class: "login" },
     h("div", { class: "login-hero" },
       brand(),
-      h("div", {}, h("h1", {}, "Attack. Defend. Govern.", h("br"), h("span", {}, "One closed loop.")),
+      h("div", {}, h("h1", {}, "Attack, defend and govern", h("br"), h("span", {}, "as one closed loop.")),
         h("p", { class: "lead" }, "Red proves what is really exploitable. Blue detects it, explains the alert and contains it safely. GRC recalculates risk from that evidence."),
-        h("div", { style: "margin-top:30px" }, ring.el)),
+        h("div", { style: "margin-top:34px" }, ring.el)),
       sys),
     h("div", { class: "login-panel" },
-      h("div", {}, h("h2", {}, "Select a persona"), h("p", { class: "muted small" }, "Single sign-on simulation: one identity provider, one signed token accepted by every workspace.")),
-      info.demo_login && h("div", { class: "personas" }, info.personas.map((p, i) =>
-        h("button", { class: "persona", style: `--tc:${TEAM[PERSONA_TEAM[p.role] || "admin"]}`, onClick: (e) => act(e.currentTarget, () => signIn(() => api.post("/auth/demo-login", { username: p.username }))) },
-          h("span", { class: "ix" }, String(i + 1).padStart(2, "0")), h("i", { class: "sq", "aria-hidden": "true" }),
-          h("span", {}, h("b", {}, p.role_title), h("em", {}, p.username)), h("span", { class: "go", "aria-hidden": "true" }, "enter →")))),
+      h("div", {}, h("h2", {}, "Sign in"), h("p", { class: "muted", style: "margin-top:6px" }, "Choose a demo persona. One identity provider issues one signed token that every workspace accepts.")),
+      info.demo_login && h("div", { class: "personas" }, info.personas.map((p) => {
+        const [ic, team] = PERSONA[p.role] || ["eye", "loop"];
+        return h("button", { class: "persona", style: `--tc:${TEAM[team]}`, onClick: (e) => act(e.currentTarget, () => signIn(() => api.post("/auth/demo-login", { username: p.username }))) },
+          h("span", { class: "ic" }, icon(ic)), h("span", {}, h("b", {}, p.role_title), h("em", {}, p.username)), h("span", { class: "go", "aria-hidden": "true" }, icon("chev")));
+      })),
       h("details", {}, h("summary", {}, "Sign in with a password"), form, h("p", { class: "faint small", style: "margin-top:8px" }, "Demo passwords are in mobius/data/demo_users.json")),
       h("p", { class: "faint small" }, "Everything here is synthetic. The organisation, its staff, its assets and its incidents do not exist."))));
 }
@@ -126,10 +126,10 @@ async function overview() {
   const trace = runs.runs[0] ? await api.get(`/purple/timeline?run_id=${runs.runs[0].run_id}`).catch(() => null) : null;
 
   const ring = loopDiagram([
-    { step: "01 · GRC", name: "Publishes criticality", value: posture ? `${posture.risks} risks` : "-", color: TEAM.grc },
-    { step: "02 · RED", name: "Attacks and proves", value: red ? `${red.findings} verified` : latest ? `${latest.red.verified} verified` : "-", color: TEAM.red },
-    { step: "03 · BLUE", name: "Detects and contains", value: kpis ? `${kpis.incidents} incidents` : latest ? `${latest.blue.incidents} incidents` : "-", color: TEAM.blue },
-    { step: "04 · GRC", name: "Recalculates risk", value: posture ? `residual ${posture.mean_residual}` : latest ? `residual ${latest.grc.mean_residual[2]}` : "-", color: TEAM.grc }]);
+    { step: "GRC", api: "API-01 asset criticality", name: "Publishes criticality", value: posture ? `${posture.risks} risks` : "-", color: TEAM.grc },
+    { step: "Red", api: "API-02 tags · API-03 findings", name: "Attacks and proves", value: red ? `${red.findings} verified` : latest ? `${latest.red.verified} verified` : "-", color: TEAM.red },
+    { step: "Blue", api: "API-04 incidents + KPIs", name: "Detects and contains", value: kpis ? `${kpis.incidents} incidents` : latest ? `${latest.blue.incidents} incidents` : "-", color: TEAM.blue },
+    { step: "GRC", api: "residual risk + review", name: "Recalculates risk", value: posture ? `residual ${posture.mean_residual}` : latest ? `residual ${latest.grc.mean_residual[2]}` : "-", color: TEAM.grc }]);
   const logBox = h("div", {});
   const run = (btn) => act(btn, async () => {
     const out = await api.post("/purple/loop", { hostname: "pay-portal" });
@@ -142,9 +142,9 @@ async function overview() {
   const postureCard = card("Risk posture", h("div", {},
     gauge(residual, { label: "mean residual risk", note: "0 is no risk, 100 is the worst case" }),
     latest ? h("div", { class: "trio" },
-      h("div", {}, h("b", {}, latest.grc.mean_residual[0]), h("span", {}, "before")),
-      h("div", {}, h("b", {}, latest.grc.mean_residual[1]), h("span", {}, "Red proved it")),
-      h("div", {}, h("b", {}, latest.grc.mean_residual[2]), h("span", {}, "Blue responded")))
+      h("div", {}, h("b", {}, latest.grc.mean_residual[0]), h("span", {}, "before the exercise")),
+      h("div", {}, h("b", {}, latest.grc.mean_residual[1]), h("span", {}, "after Red's proof")),
+      h("div", {}, h("b", {}, latest.grc.mean_residual[2]), h("span", {}, "after Blue's response")))
       : h("div", { class: "trio" },
         h("div", {}, h("b", {}, posture?.mean_inherent ?? "-"), h("span", {}, "mean inherent")),
         h("div", {}, h("b", {}, posture ? fmt.usd(posture.residual_ale_usd) : "-"), h("span", {}, "loss / year")),
@@ -157,7 +157,7 @@ async function overview() {
     : h("div", { class: "empty" }, "Nothing has happened yet. Run the closed loop to fill this feed.");
 
   return h("div", {},
-    pageHead("Mission control", "Each team's output is the next team's input. Every wire below is a real API call that you can open and read.",
+    pageHead("Mission control", "Each team's output is the next team's input, and every hand-over is a real API call you can inspect.",
       can("purple.run") && h("button", { class: "primary", onClick: (e) => run(e.currentTarget) }, icon("play"), "Run the closed loop"),
       h("a", { class: "btn", href: "#/purple" }, "Open trace timeline")),
     h("div", { class: "hero" }, card("Closed loop", ring.el, { sub: latestRun ? `last exercise ${latestRun.run_id}` : "no exercise yet" }), postureCard),
@@ -166,7 +166,7 @@ async function overview() {
       tile("Verified findings", latest.red.verified, `${latest.red.chains} chains · ${latest.red.discarded} guesses discarded · 0 unverified`, null, "critical"),
       tile("Time to detect", fmt.secs(latest.blue.kpis.mttd_sec), `mean over ${latest.blue.incidents} incidents in the last loop`),
       tile("Virtual patches validated", latest.blue.patches_validated, `${latest.blue.not_patchable} findings need a code fix`, null, "good"),
-      tile("Attacker after containment", latest.blue.attacker_after_containment.startsWith("blocked") ? "blocked" : "not blocked", latest.blue.attacker_after_containment, null,
+      tile("Attacker after containment", latest.blue.attacker_after_containment.startsWith("blocked") ? "Blocked" : "Not blocked", latest.blue.attacker_after_containment, null,
         latest.blue.attacker_after_containment.startsWith("blocked") ? "good" : "warn"))
       : note("No closed-loop run yet. Sign in as the CISO or the administrator and press Run the closed loop."),
     h("div", { class: "grid g-main" },

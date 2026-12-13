@@ -37,6 +37,9 @@ const ICONS = {
   play: "M7 4l13 8-13 8z",
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 100 6 3 3 0 000-6z",
   out: "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
+  arrow: "M5 12h14 M13 6l6 6-6 6",
+  loopback: "M20 7v4a4 4 0 01-4 4H5 M9 19l-4-4 4-4",
+  chev: "M9 6l6 6-6 6",
 };
 /** A small line icon. Static markup from the table above, never from data. */
 export function icon(name) {
@@ -44,7 +47,7 @@ export function icon(name) {
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.loop}"/></svg>`;
   return t.content.firstChild;
 }
-export const TEAM = { loop: "var(--focus)", red: "var(--team-red)", blue: "var(--team-blue)", grc: "var(--team-grc)", admin: "var(--ink-3)" };
+export const TEAM = { loop: "var(--accent)", red: "var(--team-red)", blue: "var(--team-blue)", grc: "var(--team-grc)", admin: "var(--ink-2)" };
 
 // ---------------------------------------------------------------- theme
 export const theme = {

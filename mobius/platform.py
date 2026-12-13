@@ -54,4 +54,10 @@ def build_app(settings: Settings | None = None, *, serve: bool = True, lab: bool
         from .lab.runtime import LabRuntime
         app.lab = LabRuntime(s)
         app.lab.start()
+    if app.blue and serve:
+        app.blue.refresh_assets(force=True)          # first pull of asset criticality over API-01
+        app.blue.ensure_model()
+        app.blue.start_syslog()
+    if app.red and serve:
+        app.red.ensure_oob()
     return app

@@ -2,6 +2,7 @@
 
     python tools/smoke.py                      all-in-one container on http://127.0.0.1:8418
     python tools/smoke.py --split              four containers: GRC :8419, Red :8420, Blue :8421, lab
+    python tools/smoke.py --standalone         three independent containers answering from fixtures
 
 The split run proves the Gate 2 requirement: API-01 -> API-03 -> API-04 between separate
 containers with no schema errors, using only the public REST contracts.
@@ -129,13 +130,38 @@ def split(grc_url: str, red_url: str, blue_url: str) -> None:
     check("after-action review drafted", len(aars) >= 1)
 
 
+def standalone(grc_url: str, red_url: str, blue_url: str) -> None:
+    grc, red, blue = Api(grc_url), Api(red_url), Api(blue_url)
+    for api in (grc, red, blue):
+        api.wait()
+        check(f"{api.base} runs in standalone mode", api.call("GET", "/health")[1]["mode"] == "standalone")
+    grc.login("ciso"), red.login("red.operator"), blue.login("soc.analyst")
+    posture = grc.call("GET", "/grc/risks")[1]["posture"]
+    check("GRC alone: fixture findings and incidents moved the risk register",
+          posture["elevated_by_red"] >= 1 and posture["reduced_by_blue"] >= 1, f"{posture['elevated_by_red']} up, {posture['reduced_by_blue']} down")
+    targets = red.call("GET", "/red/targets")[1]
+    check("Red alone: targets ranked from the fixture", targets["source"] == "fixture" and len(targets["ranking"]) == 3)
+    target = next(a for a in targets["ranking"] if a["hostname"] == "mobile-api")
+    out = red.call("POST", "/red/campaigns", {"asset_ids": [target["asset_id"]]})[1]
+    job = red.job(out["job_id"])
+    run = red.call("GET", f"/red/campaigns/{out['run_id']}")[1]
+    check("Red alone: a campaign proves findings against its own lab", job["status"] == "done" and run["gate"]["verified"] >= 5,
+          f"{run['gate']['verified']} verified")
+    check("Blue alone: simulator accepted", blue.call("POST", "/blue/simulate", {"scenario": "kerberoasting"})[0] == 200)
+    incident = blue.call("GET", "/blue/incidents")[1]["incidents"][0]
+    check("Blue alone: detected and contained on its own lab devices", incident["containment_status"] == "auto_contained", incident["title"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", action="store_true")
+    parser.add_argument("--standalone", action="store_true")
     parser.add_argument("--base", default="http://127.0.0.1:8418")
     args = parser.parse_args()
     if args.split:
         split("http://127.0.0.1:8419", "http://127.0.0.1:8420", "http://127.0.0.1:8421")
+    elif args.standalone:
+        standalone("http://127.0.0.1:8419", "http://127.0.0.1:8420", "http://127.0.0.1:8421")
     else:
         all_in_one(args.base)
     print("\nALL SMOKE CHECKS PASSED")

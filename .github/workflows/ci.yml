@@ -34,7 +34,7 @@ jobs:
         run: python tools/ci_annotate.py tests test.log
 
   docker:
-    name: Docker (all-in-one and split)
+    name: Docker (all-in-one, split, standalone)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,11 +54,17 @@ jobs:
           docker compose -f docker-compose.split.yml up -d
           python tools/smoke.py --split
           docker compose -f docker-compose.split.yml down -v
+      - name: Standalone containers, each subsystem alone with mock fixtures (Gate 2)
+        run: |
+          docker compose -f docker-compose.standalone.yml up -d
+          python tools/smoke.py --standalone
+          docker compose -f docker-compose.standalone.yml down -v
       - name: Container logs on failure
         if: failure()
         run: |
           docker compose logs --tail 120 || true
           docker compose -f docker-compose.split.yml logs --tail 120 || true
+          docker compose -f docker-compose.standalone.yml logs --tail 120 || true
 
   secrets:
     name: Secret scan (gitleaks)

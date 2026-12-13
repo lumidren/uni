@@ -1,0 +1,25 @@
+# Standalone Mode (SRS A-04, Gate 2): each subsystem runs alone and can be graded alone.
+# Peer APIs are answered from the JSON fixtures in mobius/fixtures. The three containers do not talk to each other.
+#   docker compose -f docker-compose.standalone.yml up --build
+#   python tools/smoke.py --standalone
+#   GRC http://127.0.0.1:8419    Red http://127.0.0.1:8420    Blue http://127.0.0.1:8421
+x-common: &common
+  build: .
+  image: mobius:1.0
+  environment:
+    MOBIUS_MODE: standalone
+    MOBIUS_SECRET: ${MOBIUS_SECRET:-change-me-for-anything-but-a-classroom-demo}
+
+services:
+  grc:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "grc"]
+    ports: ["127.0.0.1:8419:8418"]
+  red:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "red"]
+    ports: ["127.0.0.1:8420:8418"]
+  blue:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "blue"]
+    ports: ["127.0.0.1:8421:8418"]

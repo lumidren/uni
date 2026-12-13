@@ -1,0 +1,10 @@
+{
+  "_note": "Demo personas for the synthetic lab only. Change these or set MOBIUS_DEMO_LOGIN=0 for anything beyond a classroom demo.",
+  "users": [
+    {"username": "red.operator", "display_name": "Red Team Operator", "role": "red_operator", "password": "Mobius-Red-418"},
+    {"username": "soc.analyst", "display_name": "SOC Analyst", "role": "soc_analyst", "password": "Mobius-Blue-411"},
+    {"username": "ciso", "display_name": "CISO / Risk Owner", "role": "ciso", "password": "Mobius-GRC-419"},
+    {"username": "admin", "display_name": "Platform Administrator", "role": "admin", "password": "Mobius-Admin-000"},
+    {"username": "auditor", "display_name": "External Auditor", "role": "auditor", "password": "Mobius-Audit-000"}
+  ]
+}

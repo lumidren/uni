@@ -13,6 +13,7 @@ docs/pdf with the Edge or Chrome that is already installed.
 """
 from __future__ import annotations
 
+import ast
 import html
 import json
 import re
@@ -56,6 +57,9 @@ figcaption { font-size: 9.5pt; color: #333; margin-top: 3pt; }
 .box { border: 1px solid #888; padding: 6pt 9pt; margin: 6pt 0 10pt; page-break-inside: avoid; }
 .small { font-size: 9.5pt; color: #333; }
 .toc p { margin: 0 0 2pt; }
+.codehead { font-family: Consolas, "Courier New", monospace; font-size: 8pt; color: #444; background: #e4e4e4; border: 1px solid #bbb; border-bottom: none; padding: 2pt 6pt; margin-top: 6pt; page-break-after: avoid; }
+pre.code { font-size: 7.6pt; line-height: 1.32; margin-top: 0; page-break-inside: auto; }
+.cmd { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f3f3f3; border: 1px solid #ccc; padding: 5pt 8pt; margin: 0 0 8pt; white-space: pre-wrap; word-break: break-word; }
 """
 
 
@@ -78,6 +82,41 @@ def srs_rows(prefixes: str) -> str:
     return f"<table><tr><th>ID</th><th>Feature</th><th>Test that proves it</th><th>Where to see it</th></tr>{rows}</table>"
 
 
+def code(spec: str) -> str:
+    """{{CODE:path#Name}} or {{CODE:path#Class.method}}: the exact source of that function, class or constant,
+    read from the repository at build time, so an excerpt can never drift away from the code."""
+    path, _, name = spec.strip().partition("#")
+    source = (ROOT / path).read_text(encoding="utf-8")
+    lines = source.splitlines()
+    first, last = 1, len(lines)
+    if name:
+        scope = ast.parse(source).body
+        node = None
+        for part in name.split("."):
+            node = next((n for n in scope if getattr(n, "name", None) == part
+                         or (isinstance(n, (ast.Assign, ast.AnnAssign)) and part in [getattr(t, "id", None) for t in (n.targets if isinstance(n, ast.Assign) else [n.target])])), None)
+            if node is None:
+                raise SystemExit(f"{{{{CODE:{spec}}}}}: {part} not found")
+            scope = getattr(node, "body", [])
+        first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+        last = node.end_lineno
+    body = "\n".join(lines[first - 1:last])
+    label = f"{path}  ·  lines {first}-{last}"
+    return f"<div class='codehead'>{html.escape(label)}</div><pre class='code'>{html.escape(body)}</pre>"
+
+
+def files(folder: str) -> str:
+    """{{FILES:folder}}: every Python file in that folder with its size and the first line of its docstring."""
+    rows = []
+    for path in sorted((ROOT / folder.strip()).glob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        doc = (ast.get_docstring(ast.parse(text)) or "").split("\n")[0]
+        if path.name == "__init__.py" and not doc:
+            continue
+        rows.append(f"<tr><td class='mono'>{path.name}</td><td class='n'>{len(text.splitlines())}</td><td>{html.escape(doc)}</td></tr>")
+    return f"<table><tr><th>File</th><th class='n'>Lines</th><th>What it is</th></tr>{''.join(rows)}</table>"
+
+
 def figure(name: str, caption: str) -> str:
     ext = "png" if (ROOT / "docs" / "img" / f"{name}.png").exists() else "jpg"
     return f"<figure><img src='../img/{name}.{ext}' alt=''><figcaption>{caption}</figcaption></figure>"
@@ -92,6 +131,8 @@ def build(source: Path) -> bool:
     body = body.replace("{{SRS_TABLE}}", srs_table())
     body = re.sub(r"\{\{SRS:([^}]+)\}\}", lambda m: srs_rows(m.group(1)), body)
     body = re.sub(r"\{\{FIG:([^|}]+)\|([^}]+)\}\}", lambda m: figure(m.group(1).strip(), m.group(2).strip()), body)
+    body = re.sub(r"\{\{CODE:([^}]+)\}\}", lambda m: code(m.group(1)), body)
+    body = re.sub(r"\{\{FILES:([^}]+)\}\}", lambda m: files(m.group(1)), body)
     page = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(meta['title'])}</title><style>{STYLE}</style></head><body>"
             f"<p class='title'>{meta['title']}</p><p class='subtitle'>{meta.get('subtitle', '')}</p>"
             f"<p class='meta'>Prepared by lumidren &nbsp;|&nbsp; {meta.get('course', 'CNC 418, CNC 411, CNC 419')} &nbsp;|&nbsp; Fall 2026</p>"

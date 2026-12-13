@@ -58,7 +58,7 @@ class Settings:
     start_lab: bool = field(default_factory=lambda: _env("START_LAB", "1") == "1")
 
     # --- red team guardrails (M03-04) ----------------------------------------
-    red_max_steps: int = field(default_factory=lambda: _env_int("RED_MAX_STEPS", 900))
+    red_max_steps: int = field(default_factory=lambda: _env_int("RED_MAX_STEPS", 2500))
     red_max_rps: float = field(default_factory=lambda: _env_float("RED_MAX_RPS", 40.0))
     red_attacker_ip: str = field(default_factory=lambda: _env("RED_ATTACKER_IP", "203.0.113.66"))
 

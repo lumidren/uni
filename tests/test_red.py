@@ -162,6 +162,33 @@ class TestReport(unittest.TestCase):
         self.assertEqual(orders, sorted(orders))
 
 
+class TestGateBinding(unittest.TestCase):
+    """The gate's decision belongs to one hypothesis object. A recycled object id must never inherit it."""
+
+    def _ctx(self):
+        from mobius.red.agent import TargetRun
+        ctx = TargetRun.__new__(TargetRun)
+        ctx.gate, ctx._gated, ctx.logged = verify.Gate(), {}, []
+        ctx.log = lambda message, level="info": ctx.logged.append(message)
+        return ctx
+
+    def test_a_rejected_hypothesis_cannot_be_accepted_later(self):
+        ctx = self._ctx()
+        hyp = verify.Hypothesis("xss_reflected_html", "GET /x q", "guess")
+        self.assertFalse(ctx.gate_ok(hyp, verify.Evidence.no("m", "no proof at all")))
+        self.assertIsNone(ctx.accept(hyp, verify.Evidence(True, "m", "this evidence arrives too late"), endpoint={}, poc_steps=[], description=""))
+        self.assertEqual(ctx.gate.stats()["verified"], 0)
+
+    def test_many_short_lived_hypotheses_are_each_decided(self):
+        ctx = self._ctx()
+        for n in range(300):                       # short-lived objects: without the fix their ids are reused
+            ctx.gate_ok(verify.Hypothesis("sqli_error", f"GET /p{n} id", "guess"), verify.Evidence.no("m", "nothing came back"))
+        fresh = verify.Hypothesis("sqli_error", "GET /new id", "guess")
+        self.assertIsNone(ctx.accept(fresh, verify.Evidence.no("m", "nothing came back"), endpoint={}, poc_steps=[], description=""))
+        stats = ctx.gate.stats()
+        self.assertEqual((stats["hypotheses"], stats["verified"], stats["discarded"]), (301, 0, 301))
+
+
 class TestRunId(unittest.TestCase):
     def test_a_malformed_run_id_is_refused_before_any_traffic(self):
         with self.assertRaises(ValueError):

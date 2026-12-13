@@ -59,7 +59,9 @@ class TargetRun:
         self.findings: list[dict] = []
         self.adaptations = 0
         self.accounts: dict = {}
-        self._gated: set[int] = set()
+        # Gate decisions per hypothesis OBJECT. Holding the object keeps its id() unique for the whole run:
+        # a bare set of ids is unsafe, because Python reuses the id of a freed object.
+        self._gated: dict[int, tuple[Hypothesis, bool]] = {}
         self.min_evasion = run.get("min_evasion", 0)
 
     def levels(self, count: int) -> range:
@@ -83,8 +85,8 @@ class TargetRun:
 
     # -- the proof gate -------------------------------------------------------
     def gate_ok(self, hyp: Hypothesis, evidence: Evidence) -> bool:
-        self._gated.add(id(hyp))
         ok = self.gate.decide(hyp, evidence)
+        self._gated[id(hyp)] = (hyp, ok)
         if not ok:
             self.log(f"discarded: {hyp.vuln_class} on {hyp.target} ({evidence.evidence[:90]})", "discard")
         return ok
@@ -95,7 +97,9 @@ class TargetRun:
 
     def accept(self, hyp: Hypothesis, evidence: Evidence, *, endpoint: dict, poc_steps: list, description: str,
                curl: str = "", chain_steps: list | None = None, title_suffix: str = "", **_ignored) -> dict | None:
-        if id(hyp) not in self._gated and not self.gate_ok(hyp, evidence):
+        seen = self._gated.get(id(hyp))
+        passed = seen[1] if seen is not None and seen[0] is hyp else self.gate_ok(hyp, evidence)
+        if not passed:                                 # nothing becomes a finding unless the gate said yes for THIS hypothesis
             return None
         finding = build_finding(hyp.vuln_class, run_id=self.run["run_id"], asset=self.asset, evidence=evidence,
                                 endpoint=endpoint, poc_steps=poc_steps, description=description, stage=self.t.stage,

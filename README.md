@@ -76,7 +76,7 @@ Per platform F1: Windows 1.00, Linux 1.00, network 1.00, web 0.81. On eight stea
 |---|---|
 | ![sign-in](docs/img/dark-sign-in.png) | ![risk](docs/img/dark-grc-risk-register.png) |
 
-The console has a dark and a light theme (button at the top right). Any page and tab can be opened by link, for example `http://127.0.0.1:8418/?demo=ciso&theme=light#/grc?tab=risk`.
+The console is built as a technical instrument: near-black, one signal accent, hairlines, monospace labels, UTC everywhere. It has a dark and a light theme (button at the top right). Any page and tab can be opened by link, for example `http://127.0.0.1:8418/?demo=ciso&theme=light#/grc?tab=risk`.
 
 ## How it is built
 
@@ -134,6 +134,7 @@ Plain-language PDFs are in [`docs/pdf`](docs/pdf):
 | `Mobius-4-GRC-CNC419-Explained` | The GRC subsystem, same format |
 | `Mobius-5-Defence-Questions-and-Traceability` | Cross-cutting question bank, SRS traceability for all 59 features, rubric map, business canvas |
 | `Mobius-6-Video-Scripts` | Narration scripts for the Blue and GRC videos and the joint purple demo |
+| `Mobius-7-Code-and-Architecture-Explainer` | Every folder and file, the key code with comments (copied from the source at build time), and a live test plan |
 | `Report-CNC411-Blue`, `Report-CNC419-GRC` | Technical reports with decision records, the confusion matrix and the BIA proofs |
 
 A stand-alone explainer and technical report for the Red subsystem are not included yet. The Red demo steps are in the Platform Guide (section 5, part B).

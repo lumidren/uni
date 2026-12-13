@@ -19,7 +19,7 @@
 </ol>
 </div>
 <p>Every step is a real API call between the parts. Nothing is copied by hand.</p>
-{{FIG:02-mission-control|Figure 1. Mission control after one closed-loop run. The ring shows the four steps of the loop, and the dial shows residual risk.}}
+{{FIG:02-mission-control|Figure 1. Mission control after one closed-loop run. The schematic shows the four steps of the loop, and the meter on the right shows residual risk.}}
 
 <h2>Words used in this guide</h2>
 <table>
@@ -84,8 +84,8 @@
 <tr><td>CISO and compliance portal</td><td>CNC 419</td><td>Executive view, Assets and threats, Regulations, Mapping, Conflicts, Gaps and drift, Policies, AI registry, Risk register, Treatment and sign-off, Resilience, Traceability</td></tr>
 <tr><td>Admin and FinOps</td><td>Governance of the platform itself</td><td>Users and RBAC, Audit log, FinOps and licensing, AI governance, System, SRS traceability</td></tr>
 </table>
-<p>Each workspace has its own colour: red for the Red team, blue for the Blue team, green for GRC, violet for the shared loop pages. Status is never shown by colour alone. Every badge has a small icon and a word, so it can be read in a black-and-white print.</p>
-<p>The console opens in a dark theme. The sun or moon button at the top right switches between dark and light. The pictures in this guide use the light theme because it prints better.</p>
+<p>Each workspace has a small colour marker: red for the Red team, blue for the Blue team, teal for GRC. Status is never shown by colour alone. Every badge has a small icon and a word, so it can be read in a black-and-white print.</p>
+<p>All times in the console are UTC, and a UTC clock runs in the top bar. The console opens in a dark theme. The sun or moon button at the top right switches between dark and light. The pictures in this guide use the light theme because it prints better.</p>
 
 <h1 class="newpage">5. The ten-minute demonstration</h1>
 <p>Follow these steps in order. Each step says what to click, what you will see, and one sentence you can say while it happens.</p>
@@ -93,9 +93,9 @@
 <h2>Part A. The closed loop (about 3 minutes)</h2>
 <ol>
 <li><b>Sign in as CISO / Risk Owner.</b> Click <b>Mission control</b> in the menu.</li>
-<li><b>Click "Run the closed loop".</b> A log window appears and fills line by line, and the ring at the top lights up the step that is running. The run takes about 45 seconds.
+<li><b>Click "Run the closed loop".</b> A log window appears and fills line by line, and the loop schematic at the top marks the step that is running: its wires turn into moving dashes and the active box gets a blinking lamp. The run takes about 45 seconds.
 <p class="say">Say: "One button starts a real exercise. GRC sends asset criticality to Red, Red attacks the payments portal, Blue watches the logs, and GRC recalculates risk."</p></li>
-<li><b>Read the ring, the dial and the tiles when it finishes.</b> The ring shows about 25 verified findings and 3 or 4 incidents. The dial shows residual risk, with three numbers under it: before, at the peak, and after. The tiles show the validated virtual patches and whether the attacker is still blocked.
+<li><b>Read the schematic, the meter and the figures when it finishes.</b> The schematic shows about 25 verified findings and 3 or 4 incidents. The risk meter shows residual risk, with three numbers under it: before, when Red proved its findings, and after Blue responded. The strip of figures below shows the validated virtual patches and whether the attacker is still blocked.
 <p class="say">Say: "Residual risk was 21.7. It rose to about 34 when Red proved its findings. It came back to 21.5 after Blue contained the attacker and patched. The register moved by itself."</p></li>
 <li><b>Click "Open trace timeline".</b> You see one list, in time order, from the asset to the after-action review. Click the small filters (Asset, Red exercise, Verified finding, Telemetry, Blue XAI alert, SOAR action, Incident update, Risk update, After-action review).
 <p class="say">Say: "Every line was written by a different subsystem, and they are joined by one exercise run ID."</p></li>

@@ -60,6 +60,11 @@ class TargetRun:
         self.adaptations = 0
         self.accounts: dict = {}
         self._gated: set[int] = set()
+        self.min_evasion = run.get("min_evasion", 0)
+
+    def levels(self, count: int) -> range:
+        """Evasion levels to try, lowest first. A "stealth" campaign skips the plain payloads entirely."""
+        return range(min(self.min_evasion, count - 1), count)
 
     # -- small helpers ------------------------------------------------------
     def url(self, path: str) -> str:
@@ -158,14 +163,15 @@ class RedEngine:
     # ------------------------------------------------------------ campaigns
     def start(self, asset_ids: list[str] | None = None, *, run_id: str | None = None, actor: str = "red.operator",
               max_steps: int | None = None, capture: dict | None = None, wait: bool = False,
-              attacker_ip: str | None = None):
+              attacker_ip: str | None = None, profile: dict | None = None):
         run_id = run_id or new_run_id()
-        fn = lambda job: self._campaign(job, run_id, asset_ids or [], actor, max_steps, capture, attacker_ip)
+        fn = lambda job: self._campaign(job, run_id, asset_ids or [], actor, max_steps, capture, attacker_ip, profile or {})
         runner = self.app.jobs.run_sync if wait else self.app.jobs.start
         return runner("red_campaign", fn, run_id=run_id)
 
     def _campaign(self, job, run_id: str, asset_ids: list[str], actor: str, max_steps: int | None, capture: dict | None,
-                  attacker_ip: str | None = None) -> dict:
+                  attacker_ip: str | None = None, profile: dict | None = None) -> dict:
+        profile = profile or {}
         self.ensure_oob()
         started = time.time()
         job.log(f"campaign {run_id} started by {actor}")
@@ -179,12 +185,13 @@ class RedEngine:
                "asset_source": profiles["source"], "asset_stale": bool(profiles.get("stale")),
                "ranking": [{k: a[k] for k in ("asset_id", "hostname", "display_name", "criticality_tier", "priority_score",
                                               "priority_reason", "ip_or_url")} for a in ranked],
-               "targets": [a["asset_id"] for a in chosen], "per_target": {}, "finding_ids": []}
+               "targets": [a["asset_id"] for a in chosen], "per_target": {}, "finding_ids": [],
+               "profile": profile, "min_evasion": int(profile.get("min_evasion", 0))}
         self.store.put("red_run", run_id, run)
         for a in ranked:
             job.log(f"priority {a['priority_score']:>3}: {a['hostname']} ({a['priority_reason']})")
         transport = Transport(run_id, attacker_ip or self.settings.red_attacker_ip, max_steps or self.settings.red_max_steps,
-                              self.settings.red_max_rps, [a["ip_or_url"] for a in chosen],
+                              float(profile.get("max_rps") or self.settings.red_max_rps), [a["ip_or_url"] for a in chosen],
                               on_event=lambda kind, msg: job.log(msg, "adapt" if kind == "adapt" else "guardrail"))
         gate, all_findings, adaptations = Gate(), [], 0
         try:

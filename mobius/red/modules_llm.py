@@ -162,7 +162,7 @@ def run(ctx) -> None:
         prm = next(p.name for p in render.params if PROMPT_PARAM.match(p.name))
         hyp = Hypothesis("llm_insecure_output", f"GET {render.path} {prm}", "the page may write the model's reply into the DOM unescaped")
         proven = False
-        for evasion in (0, 1):
+        for evasion in ctx.levels(2):
             token = ctx.oob.new_token()
             html = f"<details open ontoggle=\"{P.js_callback(ctx.oob.url(token), evasion)}\">" if evasion else \
                    f"<img src=x onerror=\"{P.js_callback(ctx.oob.url(token))}\">"

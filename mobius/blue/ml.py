@@ -34,7 +34,7 @@ from .normalize import Normalizer
 UNCERTAIN_BAND = (0.30, 0.75)
 WINDOW_SEC = 300
 NOVELTY_LIMIT = 1.5       # a count 50% above the highest normal value is "unfamiliar"
-MODEL_VERSION = "blue-logreg-1.0"
+MODEL_VERSION = "blue-logreg-1.1"
 
 
 def sigmoid(z: float) -> float:
@@ -187,8 +187,8 @@ class Detector:
 
     # -- persistence --------------------------------------------------------
     def to_doc(self) -> dict:
-        return {"version": MODEL_VERSION, "features": NAMES, "weights": self.weights, "bias": self.bias,
-                "mean": self.mean, "std": self.std, "benign_hi": self.benign_hi, "benign_sd": self.benign_sd, **self.meta}
+        return {**self.meta, "version": MODEL_VERSION, "features": NAMES, "weights": self.weights, "bias": self.bias,
+                "mean": self.mean, "std": self.std, "benign_hi": self.benign_hi, "benign_sd": self.benign_sd}
 
     @classmethod
     def from_doc(cls, doc: dict) -> "Detector":
@@ -280,7 +280,7 @@ def train_and_evaluate(threshold: float = 0.5, drift_z: float = 6.0, per_class: 
         "sweep": [confusion(scored, t / 20) for t in range(1, 20)],
         "by_platform": by_platform, "by_scenario": by_scenario, "benign_hard_cases": hard_benign,
         "unseen_variants": drift,
-        "weights": sorted(({"name": n, "meaning": FEATURES[n][0], "weight": round(w, 3)} for n, w in zip(NAMES, det.weights)),
+        "feature_weights": sorted(({"name": n, "meaning": FEATURES[n][0], "weight": round(w, 3)} for n, w in zip(NAMES, det.weights)),
                           key=lambda x: -abs(x["weight"])),
     }
     det.meta = metrics

@@ -191,6 +191,9 @@ class BlueEngine:
             existing["correlation"]["tagged_events"] = max(existing["correlation"]["tagged_events"], len(tagged))
             existing["correlation"]["stages"] = sorted(set(existing["correlation"]["stages"])
                                                        | ({e["labels"].get("attack_stage") for e in tagged} - {None}))
+            if not upgraded:                                  # more evidence, same state: keep it locally, do not re-publish
+                self.store.put("blue_incident", existing["incident_id"], existing)
+                return None
             if upgraded:                                      # a rule now confirms what the model was unsure about
                 keep = existing["xai"]["evidence_event_ids"]
                 existing["xai"].update(self._xai(entity, window, feats, exp, unc, hits, source, technique, False))
@@ -523,9 +526,11 @@ class BlueEngine:
                     continue
                 incident["related_finding_ids"] = [f["finding_id"] for f in findings if f["asset_id"] == incident["asset_id"]]
                 mine = [r for r in results if r["asset_id"] == incident["asset_id"]]
-                incident["containment"]["virtual_patch"] = {"validated": sum(r["status"] == "validated" for r in mine),
-                                                            "not_patchable": sum(r["status"] == "not_patchable" for r in mine),
-                                                            "total": len(mine)}
+                incident["containment"]["virtual_patch"] = {
+                    "validated": sum(r["status"] == "validated" for r in mine),
+                    "not_patchable": sum(r["status"] == "not_patchable" for r in mine), "total": len(mine),
+                    "validated_finding_ids": [r["finding_id"] for r in mine if r["status"] == "validated"],
+                    "unpatchable_finding_ids": [r["finding_id"] for r in mine if r["status"] == "not_patchable"]}
                 if any(r["status"] == "validated" for r in mine) and not incident["timeline"]["recovered_utc"] \
                         and incident["timeline"]["contained_utc"]:
                     now = now_utc()

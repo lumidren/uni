@@ -68,7 +68,7 @@ def test_xss(ctx) -> None:
 
 def _try_xss(ctx, ep, prm, sink, hyp) -> bool:
     target = hyp.target
-    for evasion in (0, 1, 2):
+    for evasion in ctx.levels(3):
         token = ctx.oob.new_token()
         for cand in P.xss_payloads(sink, ctx.oob.url(token), evasion):
             payload = cand["payload"]
@@ -128,7 +128,7 @@ def test_sqli(ctx) -> None:
 
 
 def _union(ctx, ep, prm, hyp, engine) -> bool:
-    for evasion in (0, 1):
+    for evasion in ctx.levels(2):
         waf = False
         for columns in range(1, 9):
             payload = P.union_payloads(columns, evasion)
@@ -156,7 +156,7 @@ def _union(ctx, ep, prm, hyp, engine) -> bool:
 
 def _boolean(ctx, ep, prm, hyp, base_value, base_text) -> bool:
     fetch = lambda suffix: ctx.t.get(_build(ctx, ep, prm.name, base_value + suffix), dedupe=False).text
-    for evasion in (0, 1):
+    for evasion in ctx.levels(2):
         blocked = False
         for pair in P.boolean_pairs(evasion):
             first = ctx.t.get(_build(ctx, ep, prm.name, base_value + pair["true"]), dedupe=False)
@@ -180,7 +180,7 @@ def _boolean(ctx, ep, prm, hyp, base_value, base_text) -> bool:
 
 
 def _timing(ctx, ep, prm, hyp) -> bool:
-    for evasion in (0, 1):
+    for evasion in ctx.levels(2):
         blocked = False
         for cand in P.time_payloads(350, evasion):
             template = cand["payload"]

@@ -18,6 +18,10 @@ def register(r: Router, app) -> None:
 
     def start(ctx: Ctx):
         body = ctx.body if isinstance(ctx.body, dict) else {}
+        if getattr(app, "purple", None):
+            allowed, why = app.purple.campaign_allowed()      # SaaS entitlement check (E05)
+            if not allowed:
+                raise ApiError(403, "campaign limit reached for the current licence plan", [why])
         job = red.start(body.get("asset_ids") or [], actor=ctx.actor, max_steps=body.get("max_steps"),
                         capture=body.get("capture"), run_id=body.get("run_id"))
         return 202, {"job_id": job.id, "run_id": job.meta["run_id"]}

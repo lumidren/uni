@@ -1,1 +1,596 @@
-{"features": []}
+{
+ "source": "CNC 418 / 411 / 419 Enterprise SRS v2.0",
+ "count": 59,
+ "features": [
+  {
+   "id": "M01-01",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Synthetic enterprise asset and identity registry",
+   "priority": "P0",
+   "code": "mobius/data/company.json, app.py seed()",
+   "test": "test_core.TestSeed",
+   "ui": "GRC > Assets and threats",
+   "status": "implemented"
+  },
+  {
+   "id": "M01-02",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Outbound asset criticality API (API-01)",
+   "priority": "P0",
+   "code": "api/routes_bridge.py assets_profile",
+   "test": "test_core.TestApi01 (fields, < 500 ms)",
+   "ui": "GET /api/v1/assets/profile",
+   "status": "implemented"
+  },
+  {
+   "id": "M01-03",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Exercise correlation tagging (API-02)",
+   "priority": "P0",
+   "code": "red/transport.py headers; blue/normalize.py labels; blue/features.py ml_view",
+   "test": "test_blue.TestNoCheating",
+   "ui": "SOC > incident > Correlation",
+   "status": "implemented"
+  },
+  {
+   "id": "M01-04",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Verified findings ingestion API (API-03)",
+   "priority": "P0",
+   "code": "api/routes_bridge.py post_findings; core/contracts.py",
+   "test": "test_core.TestApi03",
+   "ui": "Red > Findings > Re-send as SARIF",
+   "status": "implemented"
+  },
+  {
+   "id": "M01-05",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Incident and containment telemetry API (API-04)",
+   "priority": "P0",
+   "code": "api/routes_bridge.py post_incidents, merge_incident",
+   "test": "test_core.TestApi04",
+   "ui": "GRC > Executive view > KPIs",
+   "status": "implemented"
+  },
+  {
+   "id": "M01-06",
+   "module": "M01 Shared context, identity and API gateway",
+   "name": "Role-based workspace separation",
+   "priority": "P1",
+   "code": "core/auth.py ROLES; api/server.py pipeline; core/audit.py",
+   "test": "test_core.TestRbac, TestAudit",
+   "ui": "Admin > Users and RBAC",
+   "status": "implemented"
+  },
+  {
+   "id": "M02-01",
+   "module": "M02 Reconnaissance and multi-domain offensive engine (CNC 418)",
+   "name": "GRC-driven target prioritisation",
+   "priority": "P0",
+   "code": "red/agent.py rank_targets",
+   "test": "test_red.TestRanking",
+   "ui": "Red > Campaign",
+   "status": "implemented"
+  },
+  {
+   "id": "M02-02",
+   "module": "M02 Reconnaissance and multi-domain offensive engine (CNC 418)",
+   "name": "Web and session security exploitation",
+   "priority": "P1",
+   "code": "red/modules_web.py",
+   "test": "test_red.TestCampaign (web classes)",
+   "ui": "Red > Findings",
+   "status": "implemented"
+  },
+  {
+   "id": "M02-03",
+   "module": "M02 Reconnaissance and multi-domain offensive engine (CNC 418)",
+   "name": "Business logic and access control probing",
+   "priority": "P1",
+   "code": "red/modules_logic.py",
+   "test": "test_red.TestCampaign (logic classes)",
+   "ui": "Red > Findings",
+   "status": "implemented"
+  },
+  {
+   "id": "M02-04",
+   "module": "M02 Reconnaissance and multi-domain offensive engine (CNC 418)",
+   "name": "LLM and ML endpoint red teaming",
+   "priority": "P1",
+   "code": "red/modules_llm.py; lab/chatbot.py",
+   "test": "test_red.TestLlmAndMobile",
+   "ui": "Red > Findings (chatbot)",
+   "status": "implemented"
+  },
+  {
+   "id": "M02-05",
+   "module": "M02 Reconnaissance and multi-domain offensive engine (CNC 418)",
+   "name": "Mobile backend and API traffic analyser",
+   "priority": "P1",
+   "code": "red/modules_mobile.py; red/recon.py ingest_openapi, ingest_capture",
+   "test": "test_red.TestLlmAndMobile",
+   "ui": "Red > Mobile and API",
+   "status": "implemented"
+  },
+  {
+   "id": "M03-01",
+   "module": "M03 Stateful attack chains and context adaptation (CNC 418)",
+   "name": "Persistent session and memory store",
+   "priority": "P0",
+   "code": "red/memory.py; red/transport.py jars",
+   "test": "test_red.TestMemory",
+   "ui": "Red > Agent memory",
+   "status": "implemented"
+  },
+  {
+   "id": "M03-02",
+   "module": "M03 Stateful attack chains and context adaptation (CNC 418)",
+   "name": "Reflection and parser context inspector",
+   "priority": "P1",
+   "code": "red/context.py; red/payloads.py",
+   "test": "test_red.TestContext",
+   "ui": "Red > Agent memory > notes",
+   "status": "implemented"
+  },
+  {
+   "id": "M03-03",
+   "module": "M03 Stateful attack chains and context adaptation (CNC 418)",
+   "name": "Multi-step attack chain planner",
+   "priority": "P1",
+   "code": "red/chain.py",
+   "test": "test_red.TestCampaign (chain depth >= 2)",
+   "ui": "Red > Findings > chain",
+   "status": "implemented"
+  },
+  {
+   "id": "M03-04",
+   "module": "M03 Stateful attack chains and context adaptation (CNC 418)",
+   "name": "Loop prevention and rate governor",
+   "priority": "P0",
+   "code": "red/transport.py budget, dedupe, governor",
+   "test": "test_red.TestGovernor",
+   "ui": "Red > Guardrails",
+   "status": "implemented"
+  },
+  {
+   "id": "M04-01",
+   "module": "M04 Verification, sandboxing and SARIF (CNC 418)",
+   "name": "Hard-coded target allowlist guardrail",
+   "priority": "P0",
+   "code": "red/allowlist.py",
+   "test": "test_red.TestAllowlist",
+   "ui": "Red > Guardrails > Test this URL",
+   "status": "implemented"
+  },
+  {
+   "id": "M04-02",
+   "module": "M04 Verification, sandboxing and SARIF (CNC 418)",
+   "name": "Headless browser and OOB callback verifier",
+   "priority": "P0",
+   "code": "red/verify.py; red/oob.py; lab/browser.py",
+   "test": "test_red.TestVerifiers",
+   "ui": "Red > finding > What was proven",
+   "status": "implemented"
+  },
+  {
+   "id": "M04-03",
+   "module": "M04 Verification, sandboxing and SARIF (CNC 418)",
+   "name": "Anti-hallucination gate",
+   "priority": "P0",
+   "code": "red/verify.py Gate; core/contracts.py validate_finding",
+   "test": "test_red.TestGate; test_core.TestApi03",
+   "ui": "Red > Proof gate",
+   "status": "implemented"
+  },
+  {
+   "id": "M04-04",
+   "module": "M04 Verification, sandboxing and SARIF (CNC 418)",
+   "name": "Chained JSON and SARIF 2.1.0 exporter",
+   "priority": "P1",
+   "code": "red/report.py to_sarif, cvss_score",
+   "test": "test_red.TestReport",
+   "ui": "Red > Findings > Download SARIF",
+   "status": "implemented"
+  },
+  {
+   "id": "M05-01",
+   "module": "M05 Telemetry ingestion and normalisation (CNC 411)",
+   "name": "Multi-vendor perimeter log collector",
+   "priority": "P0",
+   "code": "blue/normalize.py parse_fortigate, parse_cisco; blue/engine.py start_syslog",
+   "test": "test_blue.TestParsers, TestSyslog",
+   "ui": "SOC > Telemetry",
+   "status": "implemented"
+  },
+  {
+   "id": "M05-02",
+   "module": "M05 Telemetry ingestion and normalisation (CNC 411)",
+   "name": "Windows and Active Directory artefact collector",
+   "priority": "P0",
+   "code": "blue/normalize.py parse_windows",
+   "test": "test_blue.TestParsers",
+   "ui": "SOC > Telemetry",
+   "status": "implemented"
+  },
+  {
+   "id": "M05-03",
+   "module": "M05 Telemetry ingestion and normalisation (CNC 411)",
+   "name": "Linux host and auditd collector",
+   "priority": "P0",
+   "code": "blue/normalize.py parse_linux",
+   "test": "test_blue.TestParsers",
+   "ui": "SOC > Telemetry",
+   "status": "implemented"
+  },
+  {
+   "id": "M05-04",
+   "module": "M05 Telemetry ingestion and normalisation (CNC 411)",
+   "name": "Unified schema normaliser (ECS/OCSF aligned)",
+   "priority": "P0",
+   "code": "blue/normalize.py; core/schemas/event.schema.json",
+   "test": "test_blue.TestParsers (schema)",
+   "ui": "SOC > Telemetry > before and after",
+   "status": "implemented"
+  },
+  {
+   "id": "M06-01",
+   "module": "M06 Hybrid detection, XAI and confusion matrix (CNC 411)",
+   "name": "Deterministic correlation rule engine",
+   "priority": "P1",
+   "code": "blue/rules.py",
+   "test": "test_blue.TestRules",
+   "ui": "SOC > Detection > rules",
+   "status": "implemented"
+  },
+  {
+   "id": "M06-02",
+   "module": "M06 Hybrid detection, XAI and confusion matrix (CNC 411)",
+   "name": "Behavioural ML anomaly detector",
+   "priority": "P1",
+   "code": "blue/ml.py Detector; blue/features.py",
+   "test": "test_blue.TestModel",
+   "ui": "SOC > Detection and model",
+   "status": "implemented"
+  },
+  {
+   "id": "M06-03",
+   "module": "M06 Hybrid detection, XAI and confusion matrix (CNC 411)",
+   "name": "Mandatory XAI rationale engine",
+   "priority": "P0",
+   "code": "blue/ml.py explain; blue/engine.py _xai",
+   "test": "test_blue.TestXai",
+   "ui": "SOC > incident > Why this alert fired",
+   "status": "implemented"
+  },
+  {
+   "id": "M06-04",
+   "module": "M06 Hybrid detection, XAI and confusion matrix (CNC 411)",
+   "name": "LLM/RAG alert triage and MITRE mapping",
+   "priority": "P1",
+   "code": "blue/engine.py _triage; core/textindex.py; blue/attack_kb.json",
+   "test": "test_blue.TestTriage",
+   "ui": "SOC > incident > Analyst brief",
+   "status": "implemented"
+  },
+  {
+   "id": "M06-05",
+   "module": "M06 Hybrid detection, XAI and confusion matrix (CNC 411)",
+   "name": "Labelled confusion matrix and trade-off suite",
+   "priority": "P0",
+   "code": "blue/ml.py confusion, train_and_evaluate",
+   "test": "test_blue.TestModel",
+   "ui": "SOC > Detection > threshold slider",
+   "status": "implemented"
+  },
+  {
+   "id": "M07-01",
+   "module": "M07 Vendor-neutral SOAR and safe containment (CNC 411)",
+   "name": "Vendor-neutral action abstraction layer",
+   "priority": "P1",
+   "code": "blue/soar.py drivers; lab/devices.py",
+   "test": "test_blue.TestSoar",
+   "ui": "SOC > SOAR and guardrails",
+   "status": "implemented"
+  },
+  {
+   "id": "M07-02",
+   "module": "M07 Vendor-neutral SOAR and safe containment (CNC 411)",
+   "name": "Tiered autonomy and human-in-the-loop gate",
+   "priority": "P0",
+   "code": "blue/soar.py decide; blue/engine.py approve",
+   "test": "test_blue.TestSoar",
+   "ui": "SOC > incident > Your decision is needed",
+   "status": "implemented"
+  },
+  {
+   "id": "M07-03",
+   "module": "M07 Vendor-neutral SOAR and safe containment (CNC 411)",
+   "name": "Self-DoS and allowlist safety guardrails",
+   "priority": "P0",
+   "code": "blue/soar.py guardrail",
+   "test": "test_blue.TestSoar (spoofed gateway)",
+   "ui": "SOC > Simulator > spoofed gateway",
+   "status": "implemented"
+  },
+  {
+   "id": "M07-04",
+   "module": "M07 Vendor-neutral SOAR and safe containment (CNC 411)",
+   "name": "Virtual patch validation and KPI export",
+   "priority": "P1",
+   "code": "blue/engine.py virtual_patch, patch_run",
+   "test": "test_purple.TestClosedLoop",
+   "ui": "SOC > Virtual patching",
+   "status": "implemented"
+  },
+  {
+   "id": "M08-01",
+   "module": "M08 Regulatory RAG and AI governance (CNC 419)",
+   "name": "Pre-loaded core regulatory knowledge base",
+   "priority": "P0",
+   "code": "grc/knowledge.py",
+   "test": "test_grc.TestKnowledge",
+   "ui": "GRC > Regulations",
+   "status": "implemented"
+  },
+  {
+   "id": "M08-02",
+   "module": "M08 Regulatory RAG and AI governance (CNC 419)",
+   "name": "Dynamic unseen regulation PDF ingestion",
+   "priority": "P1",
+   "code": "grc/pdftext.py; grc/ingest.py",
+   "test": "test_grc.TestIngest",
+   "ui": "GRC > Regulations > Upload",
+   "status": "implemented"
+  },
+  {
+   "id": "M08-03",
+   "module": "M08 Regulatory RAG and AI governance (CNC 419)",
+   "name": "Multi-tier policy hierarchy generator",
+   "priority": "P1",
+   "code": "grc/governance.py build_policy_set",
+   "test": "test_grc.TestPolicy",
+   "ui": "GRC > Policies",
+   "status": "implemented"
+  },
+  {
+   "id": "M08-04",
+   "module": "M08 Regulatory RAG and AI governance (CNC 419)",
+   "name": "AI model governance registry",
+   "priority": "P1",
+   "code": "grc/governance.py ai_registry",
+   "test": "test_grc.TestRegistry",
+   "ui": "GRC > AI registry",
+   "status": "implemented"
+  },
+  {
+   "id": "M09-01",
+   "module": "M09 Cross-framework compliance engine (CNC 419)",
+   "name": "Many-to-many control equivalence mapper",
+   "priority": "P1",
+   "code": "grc/mapping.py relate, map_frameworks",
+   "test": "test_grc.TestMapping",
+   "ui": "GRC > Mapping",
+   "status": "implemented"
+  },
+  {
+   "id": "M09-02",
+   "module": "M09 Cross-framework compliance engine (CNC 419)",
+   "name": "Explainable mapping rationale generator",
+   "priority": "P0",
+   "code": "grc/mapping.py relate (rationale)",
+   "test": "test_grc.TestMapping",
+   "ui": "GRC > Mapping > Why",
+   "status": "implemented"
+  },
+  {
+   "id": "M09-03",
+   "module": "M09 Cross-framework compliance engine (CNC 419)",
+   "name": "Compliance gap and drift analyser",
+   "priority": "P1",
+   "code": "grc/mapping.py clause_gaps; grc/engine.py drift",
+   "test": "test_grc.TestGaps",
+   "ui": "GRC > Gaps and drift",
+   "status": "implemented"
+  },
+  {
+   "id": "M09-04",
+   "module": "M09 Cross-framework compliance engine (CNC 419)",
+   "name": "End-to-end traceability graph",
+   "priority": "P1",
+   "code": "grc/engine.py traceability",
+   "test": "test_grc.TestTrace",
+   "ui": "GRC > Traceability",
+   "status": "implemented"
+  },
+  {
+   "id": "M10-01",
+   "module": "M10 Pluggable ISRM and threat modelling (CNC 419)",
+   "name": "Selectable ISRM methodology engine",
+   "priority": "P1",
+   "code": "grc/risk.py METHODS",
+   "test": "test_grc.TestIsrm",
+   "ui": "GRC > Risk register > methodology",
+   "status": "implemented"
+  },
+  {
+   "id": "M10-02",
+   "module": "M10 Pluggable ISRM and threat modelling (CNC 419)",
+   "name": "Dependency, SPOF and STRIDE modeller",
+   "priority": "P1",
+   "code": "grc/risk.py dependency_model, stride_model",
+   "test": "test_grc.TestThreatModel",
+   "ui": "GRC > Assets and threats",
+   "status": "implemented"
+  },
+  {
+   "id": "M10-03",
+   "module": "M10 Pluggable ISRM and threat modelling (CNC 419)",
+   "name": "Live inherent risk elevation (Red webhook)",
+   "priority": "P0",
+   "code": "grc/engine.py on_finding",
+   "test": "test_grc.TestLiveRisk",
+   "ui": "GRC > Risk register > history",
+   "status": "implemented"
+  },
+  {
+   "id": "M10-04",
+   "module": "M10 Pluggable ISRM and threat modelling (CNC 419)",
+   "name": "Live residual risk recalculation (Blue webhook)",
+   "priority": "P0",
+   "code": "grc/engine.py on_incident",
+   "test": "test_grc.TestLiveRisk",
+   "ui": "GRC > Executive view > posture chart",
+   "status": "implemented"
+  },
+  {
+   "id": "M11-01",
+   "module": "M11 Budget-constrained treatment optimiser (CNC 419)",
+   "name": "Four-strategy risk treatment workbench",
+   "priority": "P1",
+   "code": "grc/engine.py treat; grc/treatment.py transfer_effect",
+   "test": "test_grc.TestTreatment",
+   "ui": "GRC > risk > Treatment",
+   "status": "implemented"
+  },
+  {
+   "id": "M11-02",
+   "module": "M11 Budget-constrained treatment optimiser (CNC 419)",
+   "name": "Budget-constrained ROI optimiser",
+   "priority": "P1",
+   "code": "grc/treatment.py optimise",
+   "test": "test_grc.TestOptimiser (checked against brute force)",
+   "ui": "GRC > Treatment and sign-off",
+   "status": "implemented"
+  },
+  {
+   "id": "M11-03",
+   "module": "M11 Budget-constrained treatment optimiser (CNC 419)",
+   "name": "Mandatory human-in-the-loop CISO sign-off",
+   "priority": "P0",
+   "code": "grc/engine.py request_signoff, decide_signoff",
+   "test": "test_grc.TestSignoff",
+   "ui": "GRC > Treatment and sign-off",
+   "status": "implemented"
+  },
+  {
+   "id": "M12-01",
+   "module": "M12 BIA, contingency and AARs (CNC 419)",
+   "name": "BIA timeline and data-loss validator",
+   "priority": "P0",
+   "code": "grc/resilience.py validate_bia",
+   "test": "test_grc.TestBia",
+   "ui": "GRC > Resilience > BIA",
+   "status": "implemented"
+  },
+  {
+   "id": "M12-02",
+   "module": "M12 BIA, contingency and AARs (CNC 419)",
+   "name": "Off-site resumption recommender and SLA auditor",
+   "priority": "P1",
+   "code": "grc/resilience.py recommend_site, audit_sla",
+   "test": "test_grc.TestResilience",
+   "ui": "GRC > Resilience",
+   "status": "implemented"
+  },
+  {
+   "id": "M12-03",
+   "module": "M12 BIA, contingency and AARs (CNC 419)",
+   "name": "CSIRT escalation and breach notification clock",
+   "priority": "P1",
+   "code": "grc/resilience.py breach_clocks",
+   "test": "test_grc.TestResilience",
+   "ui": "GRC > Resilience > clocks",
+   "status": "implemented"
+  },
+  {
+   "id": "M12-04",
+   "module": "M12 BIA, contingency and AARs (CNC 419)",
+   "name": "Automated after-action review generator",
+   "priority": "P1",
+   "code": "grc/resilience.py build_aar; grc/engine.py aar",
+   "test": "test_purple.TestClosedLoop",
+   "ui": "GRC > Resilience > After-action reviews",
+   "status": "implemented"
+  },
+  {
+   "id": "E01-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Adaptive WAF and rate-limit evasion (418 stretch)",
+   "priority": "P2",
+   "code": "red/payloads.py evasion levels; red/transport.py back-off; lab/base.py WAF",
+   "test": "test_purple.TestEvasion",
+   "ui": "Purple > Evasion round",
+   "status": "implemented"
+  },
+  {
+   "id": "E02-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "ML concept-drift detection and safe fallback (411 stretch)",
+   "priority": "P2",
+   "code": "blue/ml.py uncertainty; blue/soar.py escalate",
+   "test": "test_blue.TestDrift",
+   "ui": "SOC > Simulator > stealth variant",
+   "status": "implemented"
+  },
+  {
+   "id": "E03-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Conflicting regulatory obligations detector (419 stretch)",
+   "priority": "P2",
+   "code": "grc/mapping.py find_conflicts",
+   "test": "test_grc.TestConflicts",
+   "ui": "GRC > Conflicts",
+   "status": "implemented"
+  },
+  {
+   "id": "E04-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Unified enterprise RBAC and SSO simulation",
+   "priority": "P2",
+   "code": "core/auth.py; core/audit.py",
+   "test": "test_core.TestRbac, TestAudit",
+   "ui": "Admin > Users and RBAC, Audit log",
+   "status": "implemented"
+  },
+  {
+   "id": "E05-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Commercial FinOps, metering and SaaS entitlements",
+   "priority": "P2",
+   "code": "core/llm.py meter, budgets; purple/loop.py finops, PLANS",
+   "test": "test_purple.TestFinops",
+   "ui": "Admin > FinOps and licensing",
+   "status": "implemented"
+  },
+  {
+   "id": "E06-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "AI quality gates and provider fallback",
+   "priority": "P3",
+   "code": "purple/loop.py quality_gates; core/llm.py narrate fallback",
+   "test": "test_purple.TestQuality; test_core.TestLlm",
+   "ui": "Admin > AI governance",
+   "status": "implemented"
+  },
+  {
+   "id": "E07-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Unified end-to-end traceability timeline UI",
+   "priority": "P3",
+   "code": "app.py trace, timeline; api/routes_purple.py",
+   "test": "test_purple.TestClosedLoop (full chain)",
+   "ui": "Purple > Trace timeline",
+   "status": "implemented"
+  },
+  {
+   "id": "E08-01",
+   "module": "E01-E08 Stretch challenges and integrated bonus",
+   "name": "Chaos resilience and closed-loop evasion round",
+   "priority": "P3",
+   "code": "purple/loop.py chaos_suite, _evasion; core/peers.py",
+   "test": "test_purple.TestChaos, TestEvasion",
+   "ui": "Purple > Chaos, Evasion round",
+   "status": "implemented"
+  }
+ ]
+}

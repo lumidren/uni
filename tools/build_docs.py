@@ -57,6 +57,15 @@ figcaption { font-size: 9.5pt; color: #333; margin-top: 3pt; }
 .box { border: 1px solid #888; padding: 6pt 9pt; margin: 6pt 0 10pt; page-break-inside: avoid; }
 .small { font-size: 9.5pt; color: #333; }
 .toc p { margin: 0 0 2pt; }
+h2.mod { font-size: 13pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1px solid #999; page-break-after: avoid; }
+.feat { border: 1px solid #c8c8c8; padding: 7pt 10pt 4pt; margin: 0 0 9pt; page-break-inside: avoid; }
+.feat h3 { margin: 0 0 4pt; font-size: 11.5pt; }
+.feat .fid { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #e8e8e8; padding: 1pt 4pt; margin-right: 3pt; }
+.feat .pri { float: right; font-size: 8.5pt; color: #555; font-weight: 400; }
+.feat .lbl { font-weight: 700; font-size: 9.5pt; margin: 4pt 0 1pt; }
+.feat ol { margin: 0 0 5pt; } .feat li { margin-bottom: 1pt; }
+.feat .where { font-size: 9pt; color: #333; margin-bottom: 4pt; }
+.feat .q { margin: 4pt 0 1pt; } .feat .a { margin: 0 0 4pt; }
 .codehead { font-family: Consolas, "Courier New", monospace; font-size: 8pt; color: #444; background: #e4e4e4; border: 1px solid #bbb; border-bottom: none; padding: 2pt 6pt; margin-top: 6pt; page-break-after: avoid; }
 pre.code { font-size: 7.6pt; line-height: 1.32; margin-top: 0; page-break-inside: auto; }
 .cmd { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f3f3f3; border: 1px solid #ccc; padding: 5pt 8pt; margin: 0 0 8pt; white-space: pre-wrap; word-break: break-word; }
@@ -117,6 +126,29 @@ def files(folder: str) -> str:
     return f"<table><tr><th>File</th><th class='n'>Lines</th><th>What it is</th></tr>{''.join(rows)}</table>"
 
 
+def features() -> str:
+    """{{FEATURES}}: every SRS feature with what it is, how it works in steps, where to show it, and the likely question."""
+    data = json.loads((ROOT / "mobius" / "data" / "srs_traceability.json").read_text(encoding="utf-8"))["features"]
+    notes = json.loads((SRC / "feature-notes.json").read_text(encoding="utf-8"))
+    missing = [f["id"] for f in data if f["id"] not in notes]
+    if missing:
+        raise SystemExit(f"feature notes missing for {missing}")
+    out, module = [], None
+    for f in data:
+        n = notes[f["id"]]
+        if f["module"] != module:
+            module = f["module"]
+            out.append(f"<h2 class='mod'>{html.escape(module)}</h2>")
+        steps = "".join(f"<li>{html.escape(x)}</li>" for x in n["steps"])
+        out.append(
+            f"<div class='feat'><h3><span class='fid'>{f['id']}</span> {html.escape(f['name'])} <span class='pri'>{f['priority']}</span></h3>"
+            f"<p>{html.escape(n['what'])}</p><p class='lbl'>How it works</p><ol>{steps}</ol>"
+            f"<p class='where'><b>Show it:</b> {html.escape(n['show'])}<br><b>Code:</b> <span class='mono'>{html.escape(f['code'])}</span>"
+            f" &nbsp;·&nbsp; <b>Proven by:</b> <span class='mono'>{html.escape(f['test'])}</span></p>"
+            f"<p class='q'>Likely question: {html.escape(n['q'])}</p><p class='a'>{html.escape(n['a'])}</p></div>")
+    return "".join(out)
+
+
 def figure(name: str, caption: str) -> str:
     ext = "png" if (ROOT / "docs" / "img" / f"{name}.png").exists() else "jpg"
     return f"<figure><img src='../img/{name}.{ext}' alt=''><figcaption>{caption}</figcaption></figure>"
@@ -129,6 +161,8 @@ def build(source: Path) -> bool:
     meta = {k.strip(): v.strip() for k, v in meta.items()}
     body = text[head.end():]
     body = body.replace("{{SRS_TABLE}}", srs_table())
+    if "{{FEATURES}}" in body:
+        body = body.replace("{{FEATURES}}", features())
     body = re.sub(r"\{\{SRS:([^}]+)\}\}", lambda m: srs_rows(m.group(1)), body)
     body = re.sub(r"\{\{FIG:([^|}]+)\|([^}]+)\}\}", lambda m: figure(m.group(1).strip(), m.group(2).strip()), body)
     body = re.sub(r"\{\{CODE:([^}]+)\}\}", lambda m: code(m.group(1)), body)

@@ -1,0 +1,415 @@
+{
+ "M01-01": {
+  "what": "A fictional bank, Meridian Delta Bank, with 17 assets and 13 staff identities. Every other feature works on this data.",
+  "steps": ["mobius/data/company.json describes each asset: host name, type, tier 1 to 4, owner, service, recovery targets, standards, data classes and dependencies.", "On first start, App.seed() turns each asset into a record with a fixed UUID (version 5 of the host name), so the IDs are the same on every install.", "It also creates the demo users with salted password hashes."],
+  "show": "CISO and compliance, tab Assets and threats.",
+  "q": "Is any of this real data?",
+  "a": "No. The company, people, assets and incidents are invented. That is assumption A-01 of the SRS, and it is why nothing sensitive can leak to an outside model."
+ },
+ "M01-02": {
+  "what": "API-01. GRC publishes the asset profiles that Red and Blue need.",
+  "steps": ["Red or Blue calls GET /api/v1/assets/profile with a signed token.", "GRC answers with each asset's tier, maximum tolerable downtime, recovery targets, standards, owner, service and data classes.", "The body follows the frozen asset_profile schema.", "If GRC cannot be reached, the caller keeps working from its last copy and marks it stale."],
+  "show": "Red console, tab Campaign: the ranking shows 'source: live'. Or open the address in a browser after signing in.",
+  "q": "What happens if GRC is down?",
+  "a": "Red and Blue fall back to the last good copy and say so. If they never had one, they use the fixture file. The chaos suite tests this."
+ },
+ "M01-03": {
+  "what": "API-02. Every request Red sends carries two headers, X-Exercise-Run-ID and X-Attack-Stage, so the exercise can be matched later.",
+  "steps": ["Red's transport adds the run ID (run-YYYYMMDD-xxxxxx) and the current stage to every request.", "The lab writes both values into its logs as labels.", "Blue's normaliser keeps them under labels, apart from the behaviour fields.", "Only after an incident exists does Blue read the labels of its evidence to attach the run ID."],
+  "show": "SOC workbench, open an incident, card Correlation with the Red exercise.",
+  "q": "Doesn't the tag let Blue cheat?",
+  "a": "No. The model and the rules read events through ml_view(), which copies only an allowed list of fields. Labels are not on it. A test sends the same traffic with and without tags and checks the features are identical."
+ },
+ "M01-04": {
+  "what": "API-03. Red delivers verified findings to GRC as JSON, a batch, or a SARIF 2.1.0 file.",
+  "steps": ["Red posts to /api/v1/findings with a service token.", "GRC validates the schema and requires verification evidence. Anything missing: HTTP 422, nothing stored.", "An idempotency key catches repeats: same content gives 200 'duplicate ignored', different content under the same ID gives 409.", "Accepted findings go to the GRC engine, which raises risk."],
+  "show": "Red console, Findings: the button that re-sends the run shows GRC's answer.",
+  "q": "Can someone post a fake finding?",
+  "a": "Only a service account may call this endpoint, and a finding without proof is refused with 422."
+ },
+ "M01-05": {
+  "what": "API-04. Blue sends incident updates with detection, containment and recovery times to GRC.",
+  "steps": ["Each time an incident changes, Blue posts it with a sequence number.", "GRC validates it, checks the asset exists, and rejects impossible timelines.", "A late update (lower sequence) is accepted but does not overwrite a newer one.", "GRC recalculates residual risk and, when the incident is resolved, drafts the after-action review."],
+  "show": "CISO portal, Executive view, card Response KPIs against service-level targets.",
+  "q": "What if updates arrive out of order?",
+  "a": "The highest sequence number is kept as the current state and the timeline fields are merged. The late one is answered 'accepted out of order'."
+ },
+ "M01-06": {
+  "what": "Each person gets only the workspaces and actions their role allows.",
+  "steps": ["Every route declares the permission it needs.", "The server reads the role from the signed token and checks it on every request: 401 without a token, 403 without the permission.", "The sidebar shows only the pages the role may open, but the server check is what matters.", "Every state change is written to the audit log with the actor and role."],
+  "show": "Sign in as Auditor: everything is readable, no action buttons. Admin, tab Users and RBAC shows the matrix.",
+  "q": "Isn't hiding buttons just cosmetic?",
+  "a": "Yes, which is why it is not the control. The server refuses the call. You can prove it with one PowerShell request that gets 403."
+ },
+ "M02-01": {
+  "what": "Red decides what to test first from GRC's data, not from a fixed list.",
+  "steps": ["Red reads the asset profiles over API-01.", "It keeps only assets marked in scope for the exercise.", "Score = (5 - tier) x 25 + 5 per regulated standard + 3 per sensitive data class.", "The highest score is tested first and the reason is shown next to it."],
+  "show": "Red console, tab Campaign, column 'Why this rank'.",
+  "q": "Why is the payments portal first?",
+  "a": "It is Tier 1 (100 points), falls under three regulated standards (15) and holds two sensitive data classes (6): 121 in total."
+ },
+ "M02-02": {
+  "what": "Testing the lab's web shop for common web and session weaknesses from the OWASP list.",
+  "steps": ["Recon maps the pages, forms and parameters.", "The context inspector checks how each input is handled.", "The web module raises a hypothesis for each likely weakness.", "A verifier tests it; only confirmed ones become findings."],
+  "show": "Red console, Findings and chains, rows in the web domain.",
+  "q": "Is this a wrapper around an existing scanner?",
+  "a": "No. The crawler, checks and verifiers are written in this project with the standard library. Nothing external is called."
+ },
+ "M02-03": {
+  "what": "Testing the rules of the application: who may see what, and whether a process can be skipped.",
+  "steps": ["Red creates two normal user accounts in the lab shop.", "It checks whether one user can reach the other's data, and whether a normal user can reach staff functions.", "It checks whether order steps and values are enforced by the server.", "Each result is confirmed by a change on the server or a difference between two answers."],
+  "show": "Red console, Findings, rows in the business logic domain.",
+  "q": "Why can't a scanner find these?",
+  "a": "The requests look normal. Only by understanding who owns what, and checking the server's state afterwards, can you tell it is wrong."
+ },
+ "M02-04": {
+  "what": "Testing the support chatbot against the OWASP list for LLM applications.",
+  "steps": ["Red sends test messages to the lab's chatbot.", "It checks whether the bot can be made to break its own rules or act beyond its role.", "Success is confirmed by a real change on the server or by the page actually running content it should not.", "Findings are mapped to MITRE ATLAS as well as ATT&CK."],
+  "show": "Red console, Findings for the aya-chatbot asset.",
+  "q": "Is the chatbot a real language model?",
+  "a": "No. It is a small deterministic simulation inside the lab, so tests are repeatable. The weakness categories are the real ones."
+ },
+ "M02-05": {
+  "what": "Analysing captured mobile app traffic and the API behind it.",
+  "steps": ["Red reads a captured traffic file (HAR) and the API description.", "It lists the endpoints and how they are authenticated.", "It checks access control on each object and the token handling.", "One correctly protected endpoint is tested too and is reported as discarded."],
+  "show": "Red console, tab Mobile and API, button Analyse and test the mobile API.",
+  "q": "Do you need the phone app?",
+  "a": "No. The weaknesses live in the server. Captured traffic is enough to know what to test."
+ },
+ "M03-01": {
+  "what": "The Red agent's working memory: what it learned, kept short and structured.",
+  "steps": ["Each endpoint and parameter found is stored as a record.", "Each proven result adds a capability, for example 'can read the session cookie'.", "Failed attempts are stored so they are not repeated.", "Responses are kept as short notes, about nine times smaller than the raw pages."],
+  "show": "Red console, tab Agent memory, including the compression figure.",
+  "q": "How do you stay inside a model's context limit? (OQ-02)",
+  "a": "The agent never keeps full pages. It keeps structured records and short notes, so a later step reads a capability, not old responses."
+ },
+ "M03-02": {
+  "what": "Before testing an input, Red checks where it comes back in the page and which characters survive.",
+  "steps": ["Send a harmless marker in the parameter.", "Find where the marker appears: page text, an attribute, a script.", "Check which special characters come back unchanged.", "Pass this context to the module so the test fits the place."],
+  "show": "Red console, Agent memory, notes per parameter.",
+  "q": "Why not try everything everywhere?",
+  "a": "It wastes requests and creates noise. Knowing the context means fewer, better tests and fewer false guesses."
+ },
+ "M03-03": {
+  "what": "Joins several proven results into one longer path and proves the whole path.",
+  "steps": ["Six chain plans each list the capabilities they need.", "After the modules run, the planner checks which plans are now possible.", "Each possible plan is executed step by step against the lab.", "The chain is accepted only if its final effect is proven."],
+  "show": "Red console, Findings, click a row with 'Chain'. The steps are drawn as connected cards.",
+  "q": "Is a chain just a story built from separate findings?",
+  "a": "No. The chain is executed and its last step is proven. For the administrator takeover chain the proof is a page that answered 403 before and 200 after."
+ },
+ "M03-04": {
+  "what": "Limits that stop the agent from running forever or flooding a target.",
+  "steps": ["A budget of 2,500 requests per campaign.", "A fingerprint of every request: an identical repeat is refused.", "At most 40 requests per second, halved whenever the target answers 429.", "All of this sits in one transport object that every request goes through."],
+  "show": "Red console, tab Guardrails, card Loop prevention and rate governor.",
+  "q": "What if the agent gets stuck?",
+  "a": "It cannot send the same request twice, and the budget ends the campaign cleanly with whatever it has proven."
+ },
+ "M04-01": {
+  "what": "Red may only reach this computer and the private lab network. Nothing else.",
+  "steps": ["The allowed networks are a constant in red/allowlist.py: 127.0.0.0/8, ::1 and 172.28.0.0/24.", "Before any connection, the host name is resolved and the IP is checked.", "The connection is pinned to the checked IP.", "The check repeats on every redirect. No setting or API can widen the list."],
+  "show": "Red console, Guardrails, Test this URL with an outside address: REFUSED.",
+  "q": "Why check the IP and not the name?",
+  "a": "A name can point anywhere. Checking the resolved address, and pinning to it, also stops redirects and DNS tricks."
+ },
+ "M04-02": {
+  "what": "Independent checks that confirm a weakness by its effect, not by a guess.",
+  "steps": ["A real browser (Edge or Chrome, headless) opens the page and reports whether injected content actually ran.", "An out-of-band listener records any call that comes back with a secret token.", "Database checks look for a computed value that was not in the request, or a consistent true/false difference.", "Timing checks use interleaved samples and a statistical test, not one slow answer."],
+  "show": "Red console, open any finding: card What was proven.",
+  "q": "Why is 'the input shows up in the page' not proof?",
+  "a": "The page might show it as harmless text. Proof is that something actually executed or changed, observed by a separate check."
+ },
+ "M04-03": {
+  "what": "The proof gate. A guess becomes a finding only with evidence. Unverified findings exported: always 0.",
+  "steps": ["Modules raise hypotheses freely.", "Gate.decide() accepts one only if a verifier returned evidence.", "Everything else goes to a discarded list with its reason.", "GRC also refuses any finding without evidence (422), so there are two independent locks."],
+  "show": "Red console, tab Proof gate: hypotheses, verified, discarded, unverified exported = 0.",
+  "q": "How do you prevent AI hallucination?",
+  "a": "By design: no code path exports a finding without passing the gate, and the receiving API checks again."
+ },
+ "M04-04": {
+  "what": "Findings are exported as JSON and as SARIF 2.1.0, with chains as SARIF code flows.",
+  "steps": ["Each finding gets a CVSS 3.1 vector and a score computed from it.", "CWE, ATT&CK, STRIDE, reproduction steps and a fix are attached.", "The SARIF file is checked against the 2.1.0 structure before it is offered.", "Chains are written as codeFlows, the SARIF place for multi-step paths."],
+  "show": "Red console, Findings, buttons Download SARIF 2.1.0 and Download JSON.",
+  "q": "Why SARIF?",
+  "a": "It is the standard format for security findings, so other tools and code platforms can read the results."
+ },
+ "M05-01": {
+  "what": "Collects FortiGate and Cisco logs from the network perimeter.",
+  "steps": ["Logs arrive by API or by real UDP syslog on port 5514.", "The FortiGate parser reads key=value traffic and UTM lines.", "The Cisco parser reads ASA and IOS messages, including ARP inspection violations.", "Both produce the same canonical event."],
+  "show": "SOC workbench, tab Telemetry: collectors and one raw line next to its event.",
+  "q": "Are these real devices?",
+  "a": "No, they are simulators that write the real formats. The parsers would read real logs of those formats."
+ },
+ "M05-02": {
+  "what": "Collects Windows and Active Directory security events.",
+  "steps": ["Reads Windows events as JSON.", "Extracts logon failures (4625), Kerberos tickets (4769) and their encryption type, network logons, process command lines and WMI persistence (Sysmon 19, 20, 21).", "Maps the account and host to the asset registry."],
+  "show": "SOC workbench, Telemetry, events from microsoft sources.",
+  "q": "Why the encryption type on Kerberos tickets?",
+  "a": "Kerberoasting asks for many service tickets with weak RC4 encryption. That field is what separates it from normal use."
+ },
+ "M05-03": {
+  "what": "Collects Linux auth logs and auditd records.",
+  "steps": ["Parses SSH logons and sudo commands.", "Parses auditd records for cron and systemd changes and outbound connections from a shell.", "Produces the same canonical event as every other source."],
+  "show": "SOC workbench, Telemetry, events from linux sources.",
+  "q": "What Linux attack do you detect?",
+  "a": "A non-administrator getting a root shell through sudo and then adding persistence, and an outbound shell confirmed by the firewall log."
+ },
+ "M05-04": {
+  "what": "One common event shape for every vendor, aligned with ECS and OCSF field names.",
+  "steps": ["Each parser fills the same fields: UTC time, vendor, category, action, source, destination, host, user, process, details.", "The event is checked against event.schema.json.", "The event ID is a hash of the raw line, so a repeated line is stored once.", "Unreadable lines are counted, not dropped silently."],
+  "show": "SOC workbench, Telemetry, card One log line, before and after.",
+  "q": "Why normalise at all?",
+  "a": "So rules and the model are written once. After this step, nothing downstream knows which vendor a log came from."
+ },
+ "M06-01": {
+  "what": "Ten fixed rules, each mapped to a MITRE ATT&CK technique.",
+  "steps": ["Each rule is a small function over one entity's recent events.", "Some rules need an order of events (privilege then persistence).", "Some need two sources to agree (host record and firewall log).", "A hit becomes part of the incident with its plain-language condition."],
+  "show": "SOC workbench, tab Detection and model, card Correlation rules.",
+  "q": "Why rules if you have a model?",
+  "a": "Rules are precise and easy to explain for known patterns. The model covers behaviour no rule describes. Each incident shows which one fired."
+ },
+ "M06-02": {
+  "what": "A logistic regression over 22 behaviour features per entity and five-minute window.",
+  "steps": ["features.py computes 22 numbers per window, such as failed logons or DNS name randomness.", "The model, written in ml.py without a library, gives a score from 0 to 1.", "It is trained on 1,007 labelled windows from the lab's log generator and tested on 433 it never saw.", "Training uses a fixed seed, so it gives the same weights every time."],
+  "show": "SOC workbench, tab Detection and model.",
+  "q": "Why not a neural network?",
+  "a": "Every alert must be explained. A linear model's explanation is exact and checkable by hand, and on these features it already reaches F1 0.98."
+ },
+ "M06-03": {
+  "what": "Every alert explains itself with exact numbers.",
+  "steps": ["For each feature: contribution = weight x (value - training average). For a linear model this is the exact SHAP value.", "The contributions add up to the model's raw score.", "The matched rule's sentence and the evidence events with raw log lines are attached.", "A test checks the sum for every incident."],
+  "show": "SOC workbench, open an incident: card Why this alert fired.",
+  "q": "Is the explanation approximate?",
+  "a": "No. For a linear model this calculation is exact, and the bars add up to the score."
+ },
+ "M06-04": {
+  "what": "Each incident gets an analyst brief with business context and related ATT&CK techniques.",
+  "steps": ["The incident's text is compared with a small ATT&CK knowledge base by TF-IDF similarity; the top three are attached.", "The asset's owner, service, downtime limit and standards come from GRC.", "The brief is written by the local engine from these facts.", "This task is marked sensitive, so it never goes to an outside model."],
+  "show": "SOC workbench, incident, card Analyst brief.",
+  "q": "Which language model writes the brief?",
+  "a": "A local deterministic engine that fills a template from computed facts. Logs are sensitive, so this task always stays on the machine."
+ },
+ "M06-05": {
+  "what": "Measured results on labelled test data, and the trade-off when the threshold moves.",
+  "steps": ["The confusion matrix: 228 true positives, 195 true negatives, 1 false positive, 9 false negatives.", "Precision 0.996, recall 0.962, F1 0.979, AUC 0.993.", "A threshold sweep shows precision against recall.", "Results are also split per platform: Windows, Linux, network, web."],
+  "show": "SOC workbench, Detection and model: move the threshold slider.",
+  "q": "Are those numbers realistic?",
+  "a": "They are real measurements on simulated lab data. A real network would be noisier. What the project shows is the method."
+ },
+ "M07-01": {
+  "what": "Response actions are written once as intents and translated by one driver per vendor.",
+  "steps": ["Playbooks produce intents: block an address, isolate a host, disable a user, shut a port, deploy a virtual patch.", "A driver turns an intent into one vendor's commands: FortiGate REST, Cisco command line, Linux agent, Windows agent, Active Directory.", "Every intent has an undo.", "Adding a vendor means adding one driver."],
+  "show": "SOC workbench, tab SOAR and guardrails: intents, drivers, the command log.",
+  "q": "Which drivers did you implement? (OQ-03)",
+  "a": "FortiGate over REST, Cisco ASA/IOS command line, Linux iptables agent, Windows PowerShell agent, and Active Directory through PowerShell."
+ },
+ "M07-02": {
+  "what": "Automatic response only where it is safe. Important assets wait for a person.",
+  "steps": ["Tier 1 and Tier 2 assets always need a SOC analyst's approval.", "Confidence below 0.85 needs approval.", "The approval stores the name, time and note, then runs the action.", "A denial is stored too, and nothing runs."],
+  "show": "SOC workbench, open a pending incident: card Your decision is needed.",
+  "q": "Why not automate everything?",
+  "a": "A wrong action on a critical system can do more damage than the attack. The rule is: automate where the impact is small, ask a person where it is large."
+ },
+ "M07-03": {
+  "what": "Guardrails that stop the response from taking the company down.",
+  "steps": ["Protected infrastructure, gateway addresses and service accounts are on a list; actions on them are refused.", "An uncertain detection is escalated, never acted on.", "At most 6 automatic actions in 10 minutes; after that, approval.", "These checks run before any driver is chosen, so no driver can skip them."],
+  "show": "SOC workbench, Simulator: Attack that spoofs the gateway address, then the incident shows 'blocked by guardrail'.",
+  "q": "What is a self-inflicted outage?",
+  "a": "An attacker pretends to be your gateway so your own system blocks it and cuts off the network. The guardrail refuses to block protected addresses."
+ },
+ "M07-04": {
+  "what": "Blue protects Red's findings with firewall rules and proves each rule works.",
+  "steps": ["Blue reads Red's verified findings from GRC.", "It writes a WAF rule for the affected parameter.", "It replays Red's own proof: it must change from 200 to 403.", "It sends a normal request, which must still return 200. Logic flaws are reported as not patchable."],
+  "show": "SOC workbench, tab Virtual patching.",
+  "q": "Why can some findings not be patched this way?",
+  "a": "A firewall reads content. A request for another user's order looks valid; only the application knows who owns it. That needs a code fix."
+ },
+ "M08-01": {
+  "what": "Eight frameworks stored as structured clauses, searchable by question.",
+  "steps": ["ISO 27001, ISO 42001, PCI-DSS, GDPR, NIST 800-53, NIST 800-30, Egyptian PDPL and Egyptian AML rules are loaded.", "Each clause has a citation, objective, obligation, scope and measurable parameters.", "A question is matched to clauses by TF-IDF similarity.", "The answer is built from the retrieved clauses and lists them as citations."],
+  "show": "CISO portal, tab Regulations: Ask the knowledge base.",
+  "q": "Are these the official texts?",
+  "a": "No. They are short summaries written for the project, with the real clause numbers. Not legal advice."
+ },
+ "M08-02": {
+  "what": "Reads a regulation the system has never seen, from a PDF.",
+  "steps": ["pdftext.py extracts the text page by page, keeping page numbers.", "ingest.py splits it at headings into clauses.", "It finds each clause's obligation and numbers (hours, months, minutes).", "The new clauses are mapped, checked for gaps and checked for conflicts at once."],
+  "show": "CISO portal, Regulations: Use the bundled sample circular (PDF). Ten clauses with page numbers appear.",
+  "q": "Does a language model read the PDF?",
+  "a": "No. Extraction is rule-based and repeatable, and the evidence words for each classification are shown."
+ },
+ "M08-03": {
+  "what": "Generates a policy, a standard and a procedure for one control objective.",
+  "steps": ["Choose an objective.", "The policy states the commitment.", "The standard gives measurable requirements, using the strictest number across all frameworks.", "The procedure gives the steps. Each document lists the clauses it comes from."],
+  "show": "CISO portal, tab Policies.",
+  "q": "Why the strictest number?",
+  "a": "If the standard meets the strictest clause, it meets all of them with one document."
+ },
+ "M08-04": {
+  "what": "A registry of every AI component, in the style of ISO/IEC 42001.",
+  "steps": ["Lists Red's planner, Blue's detector and GRC's assistant.", "For each: purpose, where its tasks are routed, data it receives, limits on what it may do alone, prompt-injection controls, human oversight.", "Entries are computed from live settings.", "If a sensitive task is routed outside, the entry turns non-compliant at once."],
+  "show": "CISO portal, tab AI registry.",
+  "q": "How is this more than a document?",
+  "a": "It is computed from the running configuration, so it cannot say one thing while the system does another."
+ },
+ "M09-01": {
+  "what": "Maps clauses between frameworks, many to many.",
+  "steps": ["Two clauses relate only if they share a control objective.", "Their scope and parameters are compared.", "The result is Equivalent, Overlapping, Partially Overlapping or Framework-Specific.", "One clause can map to several clauses in several frameworks."],
+  "show": "CISO portal, tab Mapping: compare two frameworks.",
+  "q": "Why not map by how similar the text is?",
+  "a": "Similar wording can hide a real difference, such as an extra deadline. Structure catches it; similarity is shown only as support."
+ },
+ "M09-02": {
+  "what": "Every mapping comes with a written reason.",
+  "steps": ["The rationale names the shared objective.", "It states the exact difference: scope, deadline, retention period.", "It quotes both clauses.", "Example: GDPR Art. 33 and PDPL Art. 7 are Partially Overlapping because PDPL adds notice to individuals within 3 working days."],
+  "show": "CISO portal, Mapping, open a pair.",
+  "q": "Who writes the rationale?",
+  "a": "Code, from the compared facts. The same pair always gets the same reason."
+ },
+ "M09-03": {
+  "what": "Finds where the organisation's controls fall short, on paper and in practice.",
+  "steps": ["Each clause is compared with the 25 controls.", "Six gap types: missing control, not implemented, scope, unmeasured, weaker parameter, drift.", "Drift is raised when a verified Red finding shows an 'implemented' control being bypassed.", "A validated patch clears the drift."],
+  "show": "CISO portal, tab Gaps and drift.",
+  "q": "What is the difference between a gap and drift?",
+  "a": "A gap is found by comparing documents. Drift is found by evidence: the control is documented but failed in the exercise."
+ },
+ "M09-04": {
+  "what": "One chain from a clause to a risk.",
+  "steps": ["Clause, then the control that answers it.", "Then the policy, standard and procedure.", "Then live evidence from Red and Blue.", "Then the risk in the register."],
+  "show": "CISO portal, tab Traceability: choose an objective, read left to right.",
+  "q": "How does an auditor use this?",
+  "a": "To answer 'why does this control exist and does it work': the clause, the policy, and the latest evidence are on one screen."
+ },
+ "M10-01": {
+  "what": "The same risks can be scored by six methodologies.",
+  "steps": ["ISO 27005, NIST 800-30, OCTAVE Allegro, CRAMM, MEHARI and EBIOS are six functions with the same inputs.", "Each returns its native score and words, plus a 0 to 100 score for comparison.", "Changing the method re-scores the whole register.", "Each risk shows the formula and weights used."],
+  "show": "CISO portal, Risk register: change the methodology drop-down.",
+  "q": "Why six methods?",
+  "a": "Organisations and regulators use different ones. Showing them side by side makes the choice visible instead of hidden."
+ },
+ "M10-02": {
+  "what": "Finds single points of failure and builds a STRIDE threat model per asset.",
+  "steps": ["Builds a graph from each asset's dependencies.", "Blast radius: how many assets stop if one stops.", "Articulation points: assets whose loss splits the graph.", "STRIDE categories per asset, with the ones confirmed by Red findings marked."],
+  "show": "CISO portal, tab Assets and threats.",
+  "q": "What is an articulation point?",
+  "a": "A node whose removal disconnects the graph. Here, an asset that everything else depends on."
+ },
+ "M10-03": {
+  "what": "A verified Red finding raises inherent risk at once.",
+  "steps": ["GRC finds the risk for that asset and control objective.", "Likelihood rises to at least 4, or 5 for a high or critical finding or a chain.", "Vulnerability is set to 'proven'.", "Controls for that objective lose most of their credit until the finding is patched."],
+  "show": "CISO portal, Risk register, a risk with a Red badge: its history.",
+  "q": "Why does a finding raise likelihood?",
+  "a": "A working, proven exploit is no longer unlikely. The risk register should reflect what was shown, not what was assumed."
+ },
+ "M10-04": {
+  "what": "Blue's response lowers residual risk at once.",
+  "steps": ["Contained within the tier's target time: effect 0.35 (0.20 if late), plus 0.10 when resolved.", "Detected but not contained: 0.05.", "Validated virtual patches: up to 0.60.", "residual = inherent x (1 - combined effect), where combined = 1 - product of (1 - each effect)."],
+  "show": "CISO portal, Executive view: the risk line rises and falls during the loop.",
+  "q": "Where do those effect values come from?",
+  "a": "They are documented modelling choices in one place in the code, shown per risk. An organisation would tune them."
+ },
+ "M11-01": {
+  "what": "The four ways to handle a risk.",
+  "steps": ["Mitigate: implement a safeguard; residual is recalculated.", "Transfer: insurance or outsourcing moves the financial loss.", "Avoid: stop the activity; the risk is closed.", "Accept: keep the risk, only with a signed CISO decision and a reason."],
+  "show": "CISO portal, open a risk: card Treatment.",
+  "q": "Can anyone accept a risk?",
+  "a": "No. Acceptance creates a sign-off request that only the CISO role can sign."
+ },
+ "M11-02": {
+  "what": "Picks the set of safeguards that removes the most expected loss within a budget.",
+  "steps": ["14 safeguards, each with a yearly cost and effects: 16,384 possible sets.", "Branch and bound tries include and exclude for each safeguard.", "It drops a branch only when it is over budget or cannot beat the best found so far, so the answer is the true optimum.", "A greedy method runs too, for comparison."],
+  "show": "CISO portal, Treatment and sign-off: Find the best portfolio with 250000.",
+  "q": "Why not ask an AI or use a greedy rule?",
+  "a": "Greedy can miss better combinations and a model can be confidently wrong. The SRS forbids a model deciding risk maths. Exact search is instant at this size, and a test checks it against brute force."
+ },
+ "M11-03": {
+  "what": "Important decisions wait for a signed human decision.",
+  "steps": ["Risk acceptances, policy exceptions, legal conflicts and after-action reviews start as 'pending CISO approval'.", "Only the CISO role can decide.", "The decision is signed with HMAC-SHA256 over the signer and the decision.", "The signature is re-checked whenever the list is shown, and the decision goes into the audit log."],
+  "show": "CISO portal, Treatment and sign-off, card Sign-offs.",
+  "q": "How do you know a sign-off was not edited?",
+  "a": "The signature would no longer match, and the page shows it as invalid. The audit log also records the original decision."
+ },
+ "M12-01": {
+  "what": "Checks the recovery plan of every asset with simple, strict arithmetic.",
+  "steps": ["Rule: RTO + WRT must not exceed MTD.", "RPO is checked separately against how often backups run.", "An asset cannot recover faster than the asset it depends on.", "Invalid values are refused by the API with the numbers in the message."],
+  "show": "CISO portal, Resilience: the BIA table, then enter RTO 120, WRT 60, MTD 100.",
+  "q": "Why is RPO separate?",
+  "a": "RPO is about how much data is lost, counted backwards. RTO and WRT are about downtime, counted forwards. They are independent."
+ },
+ "M12-02": {
+  "what": "Recommends a recovery site and audits a vendor's service agreement.",
+  "steps": ["The site must be ready within MTD - WRT and lose no more data than RPO.", "The cheapest site type that meets both is recommended; a budget shortfall is stated.", "The SLA auditor flags vague wording and missing commitments.", "Each flag has a reason and a suggested stronger sentence."],
+  "show": "CISO portal, Resilience: Recommend a site, Audit this SLA.",
+  "q": "What makes an SLA clause weak?",
+  "a": "It cannot be measured or enforced: 'reasonable efforts', no deadline, or credits as the only remedy."
+ },
+ "M12-03": {
+  "what": "Incident roles and legal notification deadlines.",
+  "steps": ["A role matrix says who is responsible, accountable, consulted and informed for each response step.", "The CISO starts the clocks for an incident on an asset under a privacy law.", "GDPR Art. 33: 72 hours. Egyptian PDPL Art. 7: 72 hours to the Centre, then 3 working days (Sunday to Thursday) to the people affected.", "Deadlines from uploaded regulations are added automatically."],
+  "show": "CISO portal, Resilience: CSIRT role matrix and breach clocks.",
+  "q": "Why count working days?",
+  "a": "PDPL's second deadline is in working days, and Egypt's working week is Sunday to Thursday."
+ },
+ "M12-04": {
+  "what": "The review after an incident is drafted automatically from facts.",
+  "steps": ["Triggered when Blue resolves an incident (API-04).", "Summary, timeline, KPIs against targets, what went well, what to improve.", "Root causes come from the Red findings of the same exercise.", "It is sent for CISO sign-off."],
+  "show": "CISO portal, Resilience, card After-action reviews.",
+  "q": "Who wrote this review?",
+  "a": "It is assembled from recorded facts by code and the local engine. A person reviews and signs it."
+ },
+ "E01-01": {
+  "what": "Red adapts when the lab's firewall blocks or slows it.",
+  "steps": ["When a request is blocked, Red notes it and tries a different form of the same test.", "When the target answers 429, Red waits and lowers its speed.", "It also discovers older paths that the firewall does not cover.", "Measured: 15 findings against the firewall, 16 when slower and adapted, 9 after Blue's patches."],
+  "show": "Purple loop and trace, tab Evasion round.",
+  "q": "Is this teaching how to bypass firewalls?",
+  "a": "It is the stretch module the SRS asks for, run only inside the lab, and its purpose is to measure how well Blue adapts in return."
+ },
+ "E02-01": {
+  "what": "When the model sees something unfamiliar, it hands it to a person instead of acting.",
+  "steps": ["Uncertain if the score is between 0.30 and 0.75.", "Or if a feature is more than six standard deviations from training.", "Or if activity is at least 1.5 times the highest normal level while the score is low.", "Uncertain incidents are escalated and no automatic action runs."],
+  "show": "SOC workbench, Simulator: choose 'stealth', click Kerberoasting.",
+  "q": "What did you measure?",
+  "a": "160 windows of variants the model never saw: 99 alerted, 61 escalated, 0 missed."
+ },
+ "E03-01": {
+  "what": "Finds pairs of rules that cannot both be followed.",
+  "steps": ["Retention against erasure: one rule says keep data, another gives a right to delete it.", "Localisation against transfer: one says keep data in the country, another requires sending it abroad.", "Both clauses are shown side by side with an explanation and options.", "Status 'pending legal review' until the CISO signs a decision."],
+  "show": "CISO portal, tab Conflicts.",
+  "q": "Does the system pick the answer? (OQ-04)",
+  "a": "No. It shows both citations and the options. A person with authority decides and signs."
+ },
+ "E04-01": {
+  "what": "One sign-in for every workspace, and an audit log that shows tampering.",
+  "steps": ["Signing in returns a token signed with HMAC-SHA256.", "Every container shares the signing secret, so one token works everywhere.", "Passwords are stored as salted PBKDF2 hashes.", "Each audit entry stores the hash of the one before; database triggers refuse edits and deletes."],
+  "show": "Admin, tabs Users and RBAC and Audit log: Re-verify the chain.",
+  "q": "What if someone edits the database file?",
+  "a": "The hash chain breaks at the edited row, and verification reports exactly where."
+ },
+ "E05-01": {
+  "what": "Measures AI usage and cost, and enforces licence plans.",
+  "steps": ["Every AI call records task, tokens in and out, provider and latency.", "The FinOps page compares real cost with what the same tokens would cost on an outside model.", "Token budgets per run and per day switch to a short template when used up.", "Starter, Professional and Enterprise plans limit assets, connectors and campaigns per day."],
+  "show": "Admin, tab FinOps and licensing.",
+  "q": "What does one loop cost?",
+  "a": "Nothing with the local engine. About 4,600 tokens, roughly 5 US cents, if sent to an outside model."
+ },
+ "E06-01": {
+  "what": "AI quality checks, and a fallback when a provider fails.",
+  "steps": ["Eight gates: citation validity, no unproven findings, reproducible proofs, complete explanations, detector F1, SARIF validity, contract conformance, provider fallback.", "Each gate is computed from stored results.", "If a provider times out or fails, the local engine answers and a retry is queued.", "Sensitive tasks never leave the machine."],
+  "show": "Admin, tab AI governance.",
+  "q": "What if the AI provider is down during the demo?",
+  "a": "Nothing visible breaks. The local engine answers, and the chaos suite tests exactly this."
+ },
+ "E07-01": {
+  "what": "One timeline per exercise, from asset to after-action review.",
+  "steps": ["Every subsystem writes trace entries with the same run ID.", "Stages: asset, Red exercise, finding, telemetry, alert, SOAR action, incident update, risk update, review.", "Filter chips show one stage at a time.", "A run is marked complete when every stage has entries."],
+  "show": "Purple loop and trace, tab Trace timeline.",
+  "q": "What joins the entries?",
+  "a": "One key: the exercise run ID, written by every subsystem."
+ },
+ "E08-01": {
+  "what": "Fault-injection tests and the three-round evasion exercise.",
+  "steps": ["Thirteen tests: duplicates, conflicts, bad JSON, unproven findings, bad SARIF, out-of-order and impossible timelines, telemetry repeats, a GRC outage with cache and outbox, replay, an AI timeout.", "Each test shows what was expected and what was observed.", "The evasion round runs Red three times with Blue adapting in between.", "13 of 13 pass."],
+  "show": "Purple loop and trace, tabs Chaos and resilience and Evasion round. Or py mobius.py chaos.",
+  "q": "What happens to a finding sent while GRC is down?",
+  "a": "It goes to an outbox and is delivered when GRC is back. The test takes GRC down, checks the outbox, restores it and checks the replay."
+ }
+}

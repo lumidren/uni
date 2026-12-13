@@ -6,7 +6,7 @@ GRC tells Red what matters most. Red attacks it and proves what is really exploi
 
 Built for the integrated cybersecurity capstone: **CNC 418** (Red), **CNC 411** (Blue), **CNC 419** (GRC). It covers all 59 feature IDs of the enterprise SRS, including the stretch and bonus modules.
 
-![Mission control](docs/img/02-mission-control.jpg)
+![Mission control](docs/img/dark-mission-control.png)
 
 ```
 py mobius.py            # then open http://127.0.0.1:8418
@@ -66,11 +66,17 @@ Per platform F1: Windows 1.00, Linux 1.00, network 1.00, web 0.81. On eight stea
 
 | Red: proven chain | Blue: why the alert fired |
 |---|---|
-| ![chain](docs/img/06-red-chain.jpg) | ![xai](docs/img/18-blue-xai.jpg) |
+| ![chain](docs/img/06-red-chain.png) | ![xai](docs/img/18-blue-xai.png) |
 
 | GRC: conflicting obligations side by side | GRC: optimised safeguard portfolio |
 |---|---|
-| ![conflicts](docs/img/13-grc-conflicts.jpg) | ![optimiser](docs/img/19-grc-optimiser.jpg) |
+| ![conflicts](docs/img/13-grc-conflicts.png) | ![optimiser](docs/img/19-grc-optimiser.jpg) |
+
+| Sign-in | Risk register (dark theme) |
+|---|---|
+| ![sign-in](docs/img/dark-sign-in.png) | ![risk](docs/img/dark-grc-risk-register.png) |
+
+The console has a dark and a light theme (button at the top right). Any page and tab can be opened by link, for example `http://127.0.0.1:8418/?demo=ciso&theme=light#/grc?tab=risk`.
 
 ## How it is built
 
@@ -109,6 +115,7 @@ More detail: [architecture](docs/ARCHITECTURE.md), [decision records](docs/adr),
 | Docker, four containers | `docker compose -f docker-compose.split.yml up --build` |
 | Docker, each subsystem alone | `docker compose -f docker-compose.standalone.yml up --build` |
 | Clear the demo database | `py mobius.py reset` |
+| Retake the documentation screenshots | `py tools/screenshots.py` (console running, one loop done) |
 
 Requirements: Python 3.12 and Microsoft Edge or Google Chrome (used headless to prove script execution). On Linux and macOS use `python3` in place of `py`.
 

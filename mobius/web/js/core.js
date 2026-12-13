@@ -24,6 +24,36 @@ export function h(tag, attrs, ...children) {
 export const frag = (...children) => { const f = document.createDocumentFragment(); f.append(...children.flat(Infinity).filter(Boolean)); return f; };
 export function mount(target, ...children) { target.replaceChildren(...children.flat(Infinity).filter(Boolean)); return target; }
 
+// ---------------------------------------------------------------- icons
+const ICONS = {
+  loop: "M6 16c-2.2 0-4-1.8-4-4s1.8-4 4-4c4 0 8 8 12 8 2.2 0 4-1.8 4-4s-1.8-4-4-4c-4 0-8 8-12 8z",
+  trace: "M3 12h4l3-8 4 16 3-8h4",
+  red: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8a4 4 0 100 8 4 4 0 000-8z M12 1v4 M12 19v4 M1 12h4 M19 12h4",
+  blue: "M12 3l8 3v6c0 4.5-3.2 8.3-8 9.5C7.2 20.3 4 16.5 4 12V6l8-3z M9 12l2 2 4-4",
+  grc: "M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M8.5 14l2.5 2.5 4.5-5",
+  admin: "M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4",
+  sun: "M12 4V2 M12 22v-2 M4 12H2 M22 12h-2 M5.6 5.6L4.2 4.2 M19.8 19.8l-1.4-1.4 M5.6 18.4l-1.4 1.4 M19.8 4.2l-1.4 1.4 M12 8a4 4 0 100 8 4 4 0 000-8z",
+  moon: "M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z",
+  play: "M7 4l13 8-13 8z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 100 6 3 3 0 000-6z",
+  out: "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
+};
+/** A small line icon. Static markup from the table above, never from data. */
+export function icon(name) {
+  const t = document.createElement("template");
+  t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.loop}"/></svg>`;
+  return t.content.firstChild;
+}
+export const TEAM = { loop: "#a78bfa", red: "#ff6b6b", blue: "#4f9dff", grc: "#34d399", admin: "#f0b354" };
+
+// ---------------------------------------------------------------- theme
+export const theme = {
+  get: () => localStorage.getItem("mobius_theme") || "dark",
+  apply: (name) => { document.documentElement.dataset.theme = name; localStorage.setItem("mobius_theme", name); },
+  toggle: () => { theme.apply(theme.get() === "dark" ? "light" : "dark"); return theme.get(); },
+};
+theme.apply(theme.get());
+
 // ------------------------------------------------------------------ API
 export class ApiError extends Error {
   constructor(status, body) { super(body?.error || `HTTP ${status}`); this.status = status; this.details = body?.details; }
@@ -100,14 +130,16 @@ export function card(title, body, opts = {}) {
     title && h("header", {}, h("h2", {}, title), opts.sub && h("span", { class: "sub" }, opts.sub), opts.right && h("div", { class: "right" }, opts.right)),
     h("div", { class: `body ${opts.flush ? "flush" : ""}` }, body));
 }
-export function tile(label, value, note, unit) {
-  return h("div", { class: "tile" }, h("div", { class: "label" }, label), h("div", { class: "value" }, value, unit && h("small", {}, unit)), note && h("div", { class: "hint" }, note));
+export function tile(label, value, note, unit, tone) {
+  return h("div", { class: `tile ${tone || ""}` }, h("div", { class: "label" }, label), h("div", { class: "value" }, value, unit && h("small", {}, unit)), note && h("div", { class: "hint" }, note));
 }
 export function kv(pairs) {
   return h("dl", { class: "kv" }, pairs.filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v ?? "-")]));
 }
 export function pageHead(title, description, ...actions) {
-  return h("div", { class: "page-head" }, h("div", {}, h("h1", {}, title), description && h("p", {}, description)), actions.length ? h("div", { class: "actions" }, actions) : null);
+  const eyebrow = document.body.dataset.eyebrow;
+  return h("div", { class: "page-head" }, h("div", {}, eyebrow && h("div", { class: "eyebrow" }, eyebrow), h("h1", {}, title), description && h("p", {}, description)),
+    actions.filter(Boolean).length ? h("div", { class: "actions" }, actions) : null);
 }
 export const note = (text, tone = "") => h("div", { class: `note ${tone}` }, text);
 export const empty = (text) => h("div", { class: "empty" }, text);
@@ -131,11 +163,15 @@ export function tabs(items, initial) {
   async function show(item) {
     current = item;
     sessionStorage.setItem(key, item.id);
-    [...bar.children].forEach((b) => b.classList.toggle("active", b.dataset.id === item.id));
+    bar.querySelectorAll("button").forEach((b) => { b.classList.toggle("active", b.dataset.id === item.id); b.setAttribute("aria-selected", b.dataset.id === item.id); });
     mount(pane, h("div", { class: "empty" }, h("span", { class: "spinner" })));
     try { mount(pane, await item.render()); } catch (e) { mount(pane, note(`Could not load this tab: ${e.message}`, "critical")); }
   }
-  items.forEach((i) => bar.append(h("button", { "data-id": i.id, role: "tab", onClick: () => show(i) }, i.label)));
+  // items may carry a `group`: tabs of one group sit together under a small caption, and the bar wraps instead of scrolling
+  const groups = [];
+  for (const i of items) { const name = i.group || ""; let g = groups.find((x) => x.name === name); if (!g) groups.push(g = { name, items: [] }); g.items.push(i); }
+  for (const g of groups) bar.append(h("div", { class: "tab-group" }, g.name && h("span", {}, g.name),
+    h("div", {}, g.items.map((i) => h("button", { "data-id": i.id, role: "tab", onClick: () => show(i) }, i.label)))));
   show(current);
   return frag(bar, pane);
 }
@@ -159,7 +195,7 @@ export function drawer(title, content, sub) {
 }
 
 /** Live log for a background job. Polls until the job ends, then calls onDone(job). */
-export function jobLog(jobId, onDone) {
+export function jobLog(jobId, onDone, onLine) {
   const box = h("div", { class: "log", "aria-live": "polite" }, "starting...\n");
   let seen = 0, stopped = false;
   async function tick() {
@@ -167,7 +203,7 @@ export function jobLog(jobId, onDone) {
     try {
       const job = await api.get(`/jobs/${jobId}?since=${seen}`);
       if (seen === 0 && job.log.length) box.textContent = "";
-      for (const line of job.log) box.append(h("span", { class: line.level }, `${fmt.time(line.ts_utc)}  ${line.message}\n`));
+      for (const line of job.log) { box.append(h("span", { class: line.level }, `${fmt.time(line.ts_utc)}  ${line.message}\n`)); onLine?.(line); }
       seen = job.log_total;
       box.scrollTop = box.scrollHeight;
       if (job.status !== "running") { stopped = true; if (job.error) box.append(h("span", { class: "error" }, `FAILED: ${job.error}\n`)); onDone?.(job); return; }

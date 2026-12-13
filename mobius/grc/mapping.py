@@ -29,6 +29,7 @@ from .knowledge import OBJECTIVES, SCOPE_CONTAINS, SCOPES
 PARAMS = {
     "deadline_hours": ("notification deadline", "hours", "lower"),
     "deadline_working_days": ("deadline", "working days", "lower"),
+    "subject_deadline_working_days": ("deadline to inform the affected people", "working days", "lower"),
     "retention_min_months": ("minimum retention", "months", "higher"),
     "frequency_months": ("test or review interval", "months", "lower"),
     "idle_timeout_minutes": ("idle timeout", "minutes", "lower"),

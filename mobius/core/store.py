@@ -30,9 +30,10 @@ CREATE TABLE IF NOT EXISTS docs (
 CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY, ts_utc TEXT NOT NULL, source TEXT, vendor TEXT,
     host_id TEXT, src_ip TEXT, dst_ip TEXT, user TEXT, action TEXT,
-    run_id TEXT, data TEXT NOT NULL, ingested_utc TEXT NOT NULL
+    run_id TEXT, entity TEXT, data TEXT NOT NULL, ingested_utc TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_ts ON events (ts_utc);
+CREATE INDEX IF NOT EXISTS events_entity ON events (entity, ts_utc);
 CREATE INDEX IF NOT EXISTS events_run ON events (run_id);
 CREATE TABLE IF NOT EXISTS audit (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, ts_utc TEXT NOT NULL, actor TEXT NOT NULL,
@@ -128,14 +129,15 @@ class Store:
         ts = now_utc()
         rows = [(e["event_id"], e["timestamp_utc"], e.get("source"), e.get("vendor"), e.get("host_id"),
                  e.get("src_ip"), e.get("dst_ip"), e.get("user"), e.get("action"),
-                 (e.get("labels") or {}).get("exercise_run_id"), json.dumps(e, separators=(",", ":")), ts)
+                 (e.get("labels") or {}).get("exercise_run_id"), e.get("entity"), json.dumps(e, separators=(",", ":")), ts)
                 for e in events]
         with self.lock:
-            cur = self.db.executemany("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+            cur = self.db.executemany("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             return cur.rowcount
 
     def events(self, since_utc: str | None = None, until_utc: str | None = None, run_id: str | None = None,
-               limit: int = 5000, newest_first: bool = False, ids: list[str] | None = None) -> list[dict]:
+               limit: int = 5000, newest_first: bool = False, ids: list[str] | None = None,
+               entity: str | None = None, source: str | None = None) -> list[dict]:
         sql, args = "SELECT data FROM events WHERE 1=1", []
         if since_utc:
             sql += " AND ts_utc >= ?"; args.append(since_utc)
@@ -143,6 +145,10 @@ class Store:
             sql += " AND ts_utc <= ?"; args.append(until_utc)
         if run_id:
             sql += " AND run_id = ?"; args.append(run_id)
+        if entity:
+            sql += " AND entity = ?"; args.append(entity)
+        if source:
+            sql += " AND source = ?"; args.append(source)
         if ids is not None:
             sql += f" AND id IN ({','.join('?' * len(ids))})"; args.extend(ids)
         sql += f" ORDER BY ts_utc {'DESC' if newest_first else 'ASC'} LIMIT ?"

@@ -162,6 +162,12 @@ class TestReport(unittest.TestCase):
         self.assertEqual(orders, sorted(orders))
 
 
+class TestRunId(unittest.TestCase):
+    def test_a_malformed_run_id_is_refused_before_any_traffic(self):
+        with self.assertRaises(ValueError):
+            app.red.start([], run_id="run-2026-bad", wait=True)
+
+
 class TestRanking(unittest.TestCase):
     def test_targets_are_ranked_by_grc_criticality_and_regulation(self):
         ranked = rank_targets(app.assets())

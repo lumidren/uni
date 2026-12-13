@@ -19,7 +19,7 @@ import secrets
 import time
 
 from ..core.contracts import validate_finding, validate_sarif
-from ..core.ids import new_run_id, now_utc
+from ..core.ids import RUN_RE, new_run_id, now_utc
 from . import allowlist, chain, modules_llm, modules_logic, modules_mobile, modules_web
 from .memory import Memory
 from .oob import OOBListener
@@ -165,6 +165,8 @@ class RedEngine:
               max_steps: int | None = None, capture: dict | None = None, wait: bool = False,
               attacker_ip: str | None = None, profile: dict | None = None):
         run_id = run_id or new_run_id()
+        if not RUN_RE.match(run_id):                 # a malformed ID would be rejected later by every contract; fail early instead
+            raise ValueError(f"exercise run ID {run_id!r} does not match run-YYYYMMDD-xxxxxx")
         fn = lambda job: self._campaign(job, run_id, asset_ids or [], actor, max_steps, capture, attacker_ip, profile or {})
         runner = self.app.jobs.run_sync if wait else self.app.jobs.start
         return runner("red_campaign", fn, run_id=run_id)

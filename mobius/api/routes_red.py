@@ -22,9 +22,12 @@ def register(r: Router, app) -> None:
             allowed, why = app.purple.campaign_allowed()      # SaaS entitlement check (E05)
             if not allowed:
                 raise ApiError(403, "campaign limit reached for the current licence plan", [why])
-        job = red.start(body.get("asset_ids") or [], actor=ctx.actor, max_steps=body.get("max_steps"),
-                        capture=body.get("capture"), run_id=body.get("run_id"),
-                        profile=body.get("profile") if isinstance(body.get("profile"), dict) else None)
+        try:
+            job = red.start(body.get("asset_ids") or [], actor=ctx.actor, max_steps=body.get("max_steps"),
+                            capture=body.get("capture"), run_id=body.get("run_id"),
+                            profile=body.get("profile") if isinstance(body.get("profile"), dict) else None)
+        except ValueError as exc:
+            raise ApiError(422, "invalid campaign request", [str(exc)])
         return 202, {"job_id": job.id, "run_id": job.meta["run_id"]}
 
     def runs(ctx: Ctx):

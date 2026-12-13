@@ -37,3 +37,6 @@ Thumbs.db
 .chroma/
 *.faiss
 embeddings_cache/
+
+# Mobius runtime state (database, uploads, exports, keys)
+data/runtime/

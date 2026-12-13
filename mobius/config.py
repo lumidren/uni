@@ -53,6 +53,8 @@ class Settings:
     mobile_port: int = field(default_factory=lambda: _env_int("MOBILE_PORT", 8433))
     devices_port: int = field(default_factory=lambda: _env_int("DEVICES_PORT", 8434))
     oob_port: int = field(default_factory=lambda: _env_int("OOB_PORT", 8439))
+    # Host name the LAB uses to call back to Red's out-of-band listener (differs from lab_host when Red has its own container).
+    oob_host: str = field(default_factory=lambda: _env("OOB_HOST", ""))
     syslog_port: int = field(default_factory=lambda: _env_int("SYSLOG_PORT", 5514))
     lab_variant: str = field(default_factory=lambda: _env("LAB_VARIANT", "alpha"))
     start_lab: bool = field(default_factory=lambda: _env("START_LAB", "1") == "1")
@@ -86,6 +88,7 @@ class Settings:
         (self.data_dir / "uploads").mkdir(exist_ok=True)
         (self.data_dir / "exports").mkdir(exist_ok=True)
         me = f"http://127.0.0.1:{self.port}"
+        self.oob_host = self.oob_host or self.lab_host
         self.grc_url = self.grc_url or me
         self.red_url = self.red_url or me
         self.blue_url = self.blue_url or me

@@ -152,7 +152,7 @@ class TargetRun:
 class RedEngine:
     def __init__(self, app) -> None:
         self.app, self.store, self.settings = app, app.store, app.settings
-        self.oob = OOBListener(self.settings.lab_bind, self.settings.oob_port, self.settings.lab_host)
+        self.oob = OOBListener(self.settings.lab_bind, self.settings.oob_port, self.settings.oob_host)
         self._oob_started = False
 
     def ensure_oob(self) -> None:

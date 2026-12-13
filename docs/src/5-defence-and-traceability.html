@@ -14,7 +14,7 @@
 <h1>2. The thirty-second answer</h1>
 <div class="box">
 <p><b>"What is your project?"</b></p>
-<p>Mobius is one platform that joins the Red team, the Blue team and GRC in a closed loop. GRC publishes which assets matter. Red attacks the most critical one and reports only what it can prove. Blue detects the attack from multi-vendor logs, explains every alert, and contains it safely. GRC then recalculates risk from that evidence. The three parts talk only through four REST contracts, so they run as one process for a demo or as separate containers. It is written in plain Python with no third-party packages, has 143 automated tests, and every AI decision has a deterministic check behind it.</p>
+<p>Mobius is one platform that joins the Red team, the Blue team and GRC in a closed loop. GRC publishes which assets matter. Red attacks the most critical one and reports only what it can prove. Blue detects the attack from multi-vendor logs, explains every alert, and contains it safely. GRC then recalculates risk from that evidence. The three parts talk only through four REST contracts, so they run as one process for a demo or as separate containers. It is written in plain Python with no third-party packages, has 145 automated tests, and every AI decision has a deterministic check behind it.</p>
 </div>
 
 <h1>3. Cross-cutting questions and answers</h1>
@@ -109,7 +109,7 @@
 
 <h2>Engineering quality</h2>
 <p class="q">Q29. How is it tested?</p>
-<p class="a">143 automated tests in six files: core contracts and security, Red, Blue, GRC, the purple loop, and standalone mode. Many are end to end: they start a private instance on free ports with a temporary database and drive real HTTP. CI runs them on Linux and Windows.</p>
+<p class="a">145 automated tests in six files: core contracts and security, Red, Blue, GRC, the purple loop, and standalone mode. Many are end to end: they start a private instance on free ports with a temporary database and drive real HTTP. CI runs them on Linux and Windows.</p>
 
 <p class="q">Q30. What is the chaos suite?</p>
 <p class="a">Thirteen fault-injection tests that anyone can run from the console or with <code>py mobius.py chaos</code>: duplicate and conflicting deliveries, malformed JSON, an unverified finding, a bad SARIF file, out-of-order and duplicate incidents, an impossible timeline, out-of-order and duplicate telemetry, a GRC outage with cache and outbox, replay, and an AI provider timeout. All thirteen pass.</p>

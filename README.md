@@ -55,7 +55,7 @@ Per platform F1: Windows 1.00, Linux 1.00, network 1.00, web 0.81. On eight stea
 
 **Resilience**: 13 of 13 fault-injection tests pass (duplicate and conflicting deliveries, malformed JSON, out-of-order events, peer outage with cache, outbox and replay, AI provider timeout).
 
-**Quality**: 143 automated tests. CI runs them on Linux and Windows, builds the Docker image, and drives the full loop in three container layouts.
+**Quality**: 145 automated tests. CI runs them on Linux and Windows, builds the Docker image, and drives the full loop in three container layouts.
 
 ## A two-minute tour
 
@@ -145,7 +145,7 @@ mobius/
   lab/                    vulnerable shop, chatbot, mobile API, perimeter, device simulators, log simulator
   web/                    the console (plain JavaScript and CSS)
   data/ fixtures/         synthetic company, demo users, SRS traceability, sample regulation, standalone fixtures
-tests/                    143 tests
+tests/                    145 tests
 tools/                    smoke tests, fixture generator, PDF builder
 docs/                     architecture, decision records, PDFs, screenshots
 ```

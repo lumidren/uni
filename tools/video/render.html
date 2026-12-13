@@ -65,17 +65,15 @@ async function plan(maxScenes = 1e9) {
   return { scenes, total: t + END_HOLD };
 }
 
-// subtitles: wrap into at most two lines of 1480 px
-function wrap(text) {
-  ctx.font = "500 34px Inter";
-  const words = text.split(" "), rows = [];
-  let row = "";
-  for (const w of words) { const next = row ? row + " " + w : w; if (ctx.measureText(next).width > 1480 && row) { rows.push(row); row = w; } else row = next; }
-  if (row) rows.push(row);
-  if (rows.length <= 2) return rows;
-  // too long for two rows: split the sentence in two halves by words
-  const half = Math.ceil(words.length / 2);
-  return [words.slice(0, half).join(" "), words.slice(half).join(" ")];
+// subtitles: measured wrapping at 1500 px; two lines at 34 px if possible, otherwise a smaller size, at most three lines
+function fit(text) {
+  for (const size of [34, 31, 28]) {
+    ctx.font = `500 ${size}px Inter`;
+    const rows = []; let row = "";
+    for (const w of text.split(" ")) { const next = row ? row + " " + w : w; if (ctx.measureText(next).width > 1500 && row) { rows.push(row); row = w; } else row = next; }
+    if (row) rows.push(row);
+    if (rows.length <= 2 || size === 28) return { size, rows, lh: Math.round(size * 1.4) };
+  }
 }
 
 function drawFrame(P, t) {
@@ -94,9 +92,10 @@ function drawFrame(P, t) {
   const ln = sc.lines.find((l) => t >= l.start - 0.05 && t <= l.end + 0.15);
   if (ln) {
     const a = Math.min(1, (t - (ln.start - 0.05)) / 0.12, (ln.end + 0.15 - t) / 0.12);
-    const rows = ln.rows || (ln.rows = wrap(ln.text));
-    ctx.font = "500 34px Inter";
-    const lh = 48, h = rows.length * lh + 26, w = Math.max(...rows.map((r) => ctx.measureText(r).width)) + 56;
+    const f = ln.fit || (ln.fit = fit(ln.text));
+    const rows = f.rows, lh = f.lh;
+    ctx.font = `500 ${f.size}px Inter`;
+    const h = rows.length * lh + 26, w = Math.max(...rows.map((r) => ctx.measureText(r).width)) + 56;
     const x = (W - w) / 2, y = 1052 - h;
     ctx.globalAlpha = a;
     ctx.fillStyle = "rgba(8, 10, 14, 0.86)";

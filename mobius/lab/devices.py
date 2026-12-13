@@ -99,8 +99,23 @@ class DevicesApp(LabApp):
 
         # --------------------------------------------------------- Cisco ASA
         if req.path == "/cisco/cli" and req.method == "POST":
-            results = []
+            results, interface = [], None
             for line in body.get("commands", []):
+                port = re.match(r"^interface (\S+)$", line.strip())
+                if port:
+                    interface = port.group(1)
+                    results.append({"command": line, "result": "ok"})
+                    continue
+                if line.strip() in ("shutdown", "no shutdown") and interface:
+                    with p.lock:
+                        if line.strip() == "shutdown":
+                            p.isolated_hosts[f"port:{interface}"] = {"by": by, "command": f"interface {interface} / shutdown"}
+                        else:
+                            p.isolated_hosts.pop(f"port:{interface}", None)
+                    effect = f"switch port {interface} {'shut down' if line.strip() == 'shutdown' else 're-enabled'}"
+                    p.record_command("sw-access01", f"interface {interface} ; {line.strip()}", by, effect)
+                    results.append({"command": line, "result": effect})
+                    continue
                 shun = re.match(r"^(no )?shun (\d{1,3}(?:\.\d{1,3}){3})$", line.strip())
                 acl = re.match(r"^access-list (\S+) line 1 extended deny ip host (\d{1,3}(?:\.\d{1,3}){3}) any$", line.strip())
                 if shun:

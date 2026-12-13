@@ -187,7 +187,7 @@ class Perimeter:
             agent = req.headers.get("user-agent", "-")[:80]
             self.ship("nginx", (
                 f'{req.src_ip} - - [{now:%d/%b/%Y:%H:%M:%S} +0000] "{req.method} {url[:600]} HTTP/1.1" {resp.status} '
-                f'{len(resp.body)} "-" "{agent}" host={app.server_host}{tag}'))
+                f'{len(resp.body)} "-" "{agent}" host={app.asset_host}{tag}'))
 
     # -- device state (called by the devices API) ----------------------------
     def record_command(self, device: str, command: str, by: str, effect: str) -> None:

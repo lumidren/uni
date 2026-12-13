@@ -1,0 +1,167 @@
+<!-- file: Report-CNC411-Blue | title: Mobius Blue: Explainable Detection and Safe Response | subtitle: Technical report for the defensive subsystem of the Mobius platform | course: CNC 411 Blue Team -->
+
+<h1>1. Summary</h1>
+<p>Mobius Blue is the detection and response subsystem of the Mobius platform. It collects logs from five kinds of source, turns them into one schema, detects attacks with ten correlation rules and a behaviour model, explains every alert with exact numbers, and responds through vendor-neutral actions that are protected by guardrails and human approval.</p>
+<p>On a held-out test set of 433 labelled windows the behaviour model reached precision 0.996, recall 0.962 and F1 0.979. On 160 windows of attack variants that it had never seen, none passed silently: each was either alerted or escalated to a person. In the closed-loop exercise with the Red subsystem, the tagged attack was detected about one second after it began, and 11 of Red's findings were covered by virtual patches that were validated by replaying Red's own proof of concept.</p>
+<p>All figures in this report are measurements from this code on the project's simulated lab. They are not claims about a production network.</p>
+
+<h1>2. Problem and scope</h1>
+<p>A security operations centre faces three practical problems. Logs come from many vendors in different formats. Detection models raise alerts that analysts cannot interpret. Automated response can do more damage than the attack if it blocks the wrong thing. The SRS for CNC 411 turns these into modules M05 (collection and normalisation), M06 (detection, explanation, triage and evaluation) and M07 (response), with stretch module E02 (concept drift).</p>
+<p>Blue also has duties to the other two subsystems: it reads asset criticality from GRC (API-01), it must not use Red's exercise tag as a detection feature (DEP-02), and it reports incidents and timing to GRC (API-04).</p>
+<p>The lab is a fictional bank with 17 assets. Firewalls, switches, hosts and the directory server are simulators that write the vendors' log formats and accept the vendors' kinds of command.</p>
+
+<h1>3. Architecture</h1>
+<pre>sources                 collect           understand                 decide                   act
+FortiGate  --+
+Cisco      --+   API  /  UDP syslog   normaliser --> events --> rules (10)        --+
+Windows    --+-->  raw lines      -->  (5 parsers)             features (22) --> model --+--> incident --> SOAR --> device APIs
+Linux      --+                                                 novelty check      --+        (explained)   guardrails
+web server --+                                                                              |
+                                              asset profiles from GRC (API-01) -------------+--> incident updates to GRC (API-04)</pre>
+<table>
+<tr><th>Stage</th><th>File</th><th>Responsibility</th></tr>
+<tr><td>Normalise</td><td><code>blue/normalize.py</code></td><td>Five parsers produce one canonical event; unknown lines are counted, not dropped silently</td></tr>
+<tr><td>Features</td><td><code>blue/features.py</code></td><td>22 numbers per entity over a 300-second window of event time</td></tr>
+<tr><td>Rules</td><td><code>blue/rules.py</code></td><td>Ten deterministic rules mapped to MITRE ATT&amp;CK</td></tr>
+<tr><td>Model</td><td><code>blue/ml.py</code></td><td>Logistic regression, exact explanations, uncertainty, evaluation</td></tr>
+<tr><td>Response</td><td><code>blue/soar.py</code></td><td>Intents, five drivers, guardrails, decision order</td></tr>
+<tr><td>Orchestration</td><td><code>blue/engine.py</code></td><td>Ingest, detect, explain, triage, respond, virtual patch, KPIs, publish</td></tr>
+</table>
+
+<h1>4. Design</h1>
+<h2>4.1 Normalisation</h2>
+<p>Each parser returns the same structure: UTC timestamp, vendor, category, action, source and destination address and port, host, user, process and a details map. The event ID is a hash of the raw line, which makes ingestion idempotent: the same line delivered twice has the same ID and is stored once. Windows are built from the time inside the event, so late delivery does not distort behaviour.</p>
+<p>The exercise tag that Red adds to its traffic is stored under <code>labels</code>, apart from the behaviour fields. Section 4.6 explains why.</p>
+
+<h2>4.2 Correlation rules</h2>
+<p>The ten rules cover Kerberoasting, password spraying, ARP spoofing, DNS tunnelling, lateral movement, Linux privilege escalation followed by persistence, outbound shell, WMI persistence, web application attack, and a server calling its own internal metadata. Two design points are worth noting. Rule R-LNX-001 is a <i>sequence</i>: a root shell and then a persistence change on the same host within 300 seconds. Rule R-LNX-002 needs <i>two sources to agree</i>: a host audit record and a firewall connection log. Both reduce false alarms compared with single-event rules.</p>
+<p>A list of authorised scanners is excluded from web rules, because a vulnerability scanner looks exactly like an attacker.</p>
+
+<h2>4.3 Behaviour model</h2>
+<p>The model is a logistic regression over 22 standardised features. It was written without a library so that every weight is visible. Training uses mini-batch gradient descent for 60 passes with a decaying learning rate and a small L2 penalty, on 1,007 windows; 433 are held out. The data set is balanced and covers Windows, Linux, network and web sources. A fixed seed makes training reproducible, and a test asserts that two training runs give the same weights.</p>
+
+<h2>4.4 Explanation</h2>
+<p>For a linear model, the contribution of feature <i>j</i> to one prediction is</p>
+<pre>contribution_j = weight_j x (value_j - training mean_j)</pre>
+<p>This is the exact SHAP value. The contributions and a base value sum to the model's raw score. The console shows them as bars, and a test checks the sum for every incident. Each incident also carries the matched rule sentence, the evidence events with their raw log lines, an analyst brief built from the asset's business context, and the three most similar ATT&amp;CK techniques retrieved by TF-IDF similarity.</p>
+{{FIG:18-blue-xai|Figure 1. An incident with exact feature contributions, the analyst brief and retrieved context.}}
+
+<h2>4.5 Response</h2>
+<p>Playbooks produce <b>intents</b> (block address, isolate host, disable user, shut port, virtual patch). <b>Drivers</b> translate an intent into one vendor's commands: FortiGate over REST, Cisco over command line, a Linux agent with iptables, a Windows agent with PowerShell, and Active Directory with PowerShell. Every intent has an opposite so that containment can be rolled back.</p>
+<p>Before any action, a fixed decision order applies:</p>
+<ol>
+<li>Target on the protected list: refused.</li>
+<li>Detector uncertain: escalated to a person, no action.</li>
+<li>Six automatic actions already in the last ten minutes: approval required.</li>
+<li>Asset is Tier 1 or Tier 2: approval required.</li>
+<li>Confidence below 0.85: approval required.</li>
+<li>Otherwise: automatic.</li>
+</ol>
+<p>The first rule prevents the self-inflicted outage: an attacker who spoofs the gateway address cannot make Blue block the gateway.</p>
+
+<h2>4.6 The no-cheating rule (DEP-02)</h2>
+<p>Feature extraction and rules never receive an event. They receive <code>ml_view(event)</code>, a copy restricted to an explicit list of fields. Labels and the raw line are not on that list. The test <code>TestNoCheating</code> generates the same traffic with and without tags and asserts identical feature vectors. The run ID is attached to an incident only after detection, by reading the labels of the evidence, for scoring.</p>
+
+<h2>4.7 Virtual patching</h2>
+<p>For each verified finding from Red, Blue writes a WAF rule for the affected parameter, replays Red's proof of concept from a dedicated probe address, and then sends a normal request. A patch is "validated" only if the proof of concept changes from HTTP 200 to 403 and the normal request still returns 200. Findings in business logic and access control are reported as "not patchable", because a content filter cannot tell them from valid requests.</p>
+
+<h1 class="newpage">5. Architecture decision records</h1>
+<h2>ADR B-1. Rules and a model, not one or the other</h2>
+<p><b>Context.</b> Rules are precise but blind to anything not written. Models generalise but can be wrong and are harder to trust.</p>
+<p><b>Decision.</b> Run both independently and record on each incident which one fired. Add a third check for novelty.</p>
+<p><b>Consequence.</b> The model's weakest area, web traffic (F1 0.81), is covered by a rule. Rule gaps are covered by the model. The cost is two code paths to maintain.</p>
+
+<h2>ADR B-2. A linear model with exact explanations</h2>
+<p><b>Context.</b> The SRS makes an explanation mandatory for every alert.</p>
+<p><b>Decision.</b> Logistic regression written in the project. Explanations are the exact linear SHAP values.</p>
+<p><b>Consequence.</b> An analyst can verify an explanation by hand. The model cannot learn complex feature interactions; this is accepted because the features are engineered to be individually meaningful.</p>
+
+<h2>ADR B-3. Escalate when unsure, never act</h2>
+<p><b>Context.</b> Under concept drift a model can be confidently wrong, or quietly miss a slow variant.</p>
+<p><b>Decision.</b> Mark a window uncertain if the score is between 0.30 and 0.75, if any feature is more than six standard deviations from training, or if activity volume is at least 1.5 times the highest benign level while the score is low. Uncertain incidents go to a person and block automation.</p>
+<p><b>Consequence.</b> No stealth variant passed silently in testing. The price is extra review work: 14 of 196 benign test windows were sent for review.</p>
+
+<h2>ADR B-4. Intents and drivers</h2>
+<p><b>Context.</b> The SRS asks for vendor-neutral response (OQ-03).</p>
+<p><b>Decision.</b> Decision logic speaks only in intents. Each vendor is one driver class that lists the intents it supports.</p>
+<p><b>Consequence.</b> Adding a vendor does not touch detection or guardrails. Guardrails are applied once, before driver selection, so no driver can bypass them.</p>
+
+<h1>6. Results</h1>
+<h2>6.1 Confusion matrix</h2>
+<p>Held-out test set, 433 windows (237 attack, 196 normal), threshold 0.5.</p>
+<table>
+<tr><th></th><th>Predicted attack</th><th>Predicted normal</th></tr>
+<tr><th>Actual attack</th><td>TP = 228</td><td>FN = 9</td></tr>
+<tr><th>Actual normal</th><td>FP = 1</td><td>TN = 195</td></tr>
+</table>
+<table>
+<tr><th>Metric</th><th>Calculation</th><th>Value</th></tr>
+<tr><td>Precision</td><td>228 / (228 + 1)</td><td>0.9956</td></tr>
+<tr><td>Recall</td><td>228 / (228 + 9)</td><td>0.9620</td></tr>
+<tr><td>F1</td><td>2 x 0.9956 x 0.9620 / (0.9956 + 0.9620)</td><td>0.9785</td></tr>
+<tr><td>Accuracy</td><td>(228 + 195) / 433</td><td>0.9769</td></tr>
+<tr><td>False-alarm rate</td><td>1 / (1 + 195)</td><td>0.0051</td></tr>
+<tr><td>Area under ROC</td><td></td><td>0.9925</td></tr>
+</table>
+<table>
+<tr><th>Platform</th><th>Windows</th><th>Linux</th><th>Network</th><th>Web</th></tr>
+<tr><td>F1</td><td>1.00</td><td>1.00</td><td>1.00</td><td>0.81</td></tr>
+</table>
+{{FIG:10-blue-model|Figure 2. The confusion matrix in the console, with the adjustable threshold and the precision-recall trade-off.}}
+
+<h2>6.2 Unseen variants (concept drift)</h2>
+<p>Twenty stealth windows per attack type, none used in training.</p>
+<table>
+<tr><th>Attack type</th><th>Alerted</th><th>Escalated as uncertain</th><th>Missed</th></tr>
+<tr><td>Kerberoasting</td><td class="n">0</td><td class="n">20</td><td class="n">0</td></tr>
+<tr><td>Password spraying</td><td class="n">0</td><td class="n">20</td><td class="n">0</td></tr>
+<tr><td>ARP spoofing</td><td class="n">20</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>DNS tunnelling</td><td class="n">0</td><td class="n">20</td><td class="n">0</td></tr>
+<tr><td>Lateral movement</td><td class="n">20</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Linux privilege escalation and persistence</td><td class="n">20</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>WMI persistence</td><td class="n">20</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Web application attack</td><td class="n">19</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><th>Total</th><th class="n">99</th><th class="n">61</th><th class="n">0</th></tr>
+</table>
+<p>Three slow, low-volume variants fall below the alert threshold but are caught by the novelty check and sent to a person.</p>
+
+<h2>6.3 Response and timing</h2>
+<table>
+<tr><th>Measurement</th><th>Value</th></tr>
+<tr><td>Detection of the tagged web attack in three evasion rounds (MTTD)</td><td>0.65 s, 1.23 s, 1.35 s</td></tr>
+<tr><td>Automatic containment of Tier 3 and Tier 4 assets (MTTC)</td><td>0.02 to 0.1 s</td></tr>
+<tr><td>Tier 1 incident</td><td>Waits for an analyst; contained on approval</td></tr>
+<tr><td>Spoofed-gateway attack</td><td>Detected; containment refused by guardrail</td></tr>
+<tr><td>Virtual patches on one Red campaign (25 findings)</td><td>11 validated, 9 not patchable, proof of concept 200 before and 403 after</td></tr>
+<tr><td>Model training and evaluation</td><td>About 1.2 s</td></tr>
+</table>
+
+<h1>7. Integration with Red and GRC</h1>
+<table>
+<tr><th>Contract</th><th>Blue's part</th><th>Effect</th></tr>
+<tr><td>API-01</td><td>Reads asset profiles at start and on refresh; keeps the last copy if GRC is down</td><td>Tier sets severity and whether a person must approve; owner and service appear in the brief</td></tr>
+<tr><td>API-02</td><td>Stores the tag as a label; reads it only after detection</td><td>Incidents are joined to the right exercise without influencing detection</td></tr>
+<tr><td>API-03 (read)</td><td>Reads Red's verified findings from GRC</td><td>Input for virtual patching</td></tr>
+<tr><td>API-04</td><td>Sends an update on every state change with a sequence number, the timeline and KPIs</td><td>GRC lowers residual risk and writes the after-action review</td></tr>
+</table>
+<p>In the evasion round, Blue's adaptation changed Red's result: after virtual patches for the findings of rounds 1 and 2 were deployed (12 validated), Red's verified findings fell from 16 to 9 and its chain no longer completed.</p>
+
+<h1>8. Testing and resilience</h1>
+<p>Blue has 27 tests of its own (<code>tests/test_blue.py</code>) covering parsers, the no-cheating rule, each rule on its classic attack and on benign look-alikes, the model's metrics and reproducibility, the sum of explanations, retrieval, drift escalation, each guardrail, tiered approval, rollback, the UDP syslog collector, and delivery to GRC. Three more run Blue alone in standalone mode. The platform chaos suite adds out-of-order and duplicate telemetry, a GRC outage with stale cache and outbox, replay, and an AI provider timeout. All pass on Linux and Windows in CI.</p>
+
+<h1>9. Cost</h1>
+<p>Two language tasks belong to Blue: the alert explanation sentence and the analyst brief. Both are marked sensitive and always run on the local engine, so their cost is zero. Measured use was about 400 tokens per incident; at an external model's list price that would be under half a US cent, close to the SRS planning figure of one cent per triage. Detection itself uses no language model.</p>
+
+<h1>10. Limits and future work</h1>
+<ul>
+<li>Logs and devices are simulated. The next step is to capture logs from real lab virtual machines and re-evaluate.</li>
+<li>The model is linear. A tree-based model could be compared, with the same requirement that explanations be exact or bounded.</li>
+<li>Web detection is the weakest area. Per-session features would help.</li>
+<li>Virtual patches are per-parameter signatures. They buy time; the code fix remains required and is listed in each finding.</li>
+</ul>
+
+<h1>11. How to reproduce</h1>
+<pre>py mobius.py test                 all 143 tests
+py mobius.py                      console: SOC workbench, tabs Simulator and Detection and model
+py mobius.py demo                 full closed loop with Red and GRC
+MOBIUS_MODE=standalone py mobius.py serve --service blue     Blue alone, from fixtures</pre>

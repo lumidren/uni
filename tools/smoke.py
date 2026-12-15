@@ -1,7 +1,8 @@
 """End-to-end smoke test against a RUNNING Mobius deployment (used by CI after `docker compose up`).
 
     python tools/smoke.py                      all-in-one container on http://127.0.0.1:8418
-    python tools/smoke.py --split              four containers: GRC :8419, Red :8420, Blue :8421, lab
+    python tools/smoke.py --split              the default docker-compose.yml: GRC :8419, Red :8420, Blue :8421, lab
+    docker compose run --rm purple             the same exercise from inside the compose network
     python tools/smoke.py --standalone         three independent containers answering from fixtures
 
 The split run proves the Gate 2 requirement: API-01 -> API-03 -> API-04 between separate
@@ -157,11 +158,14 @@ if __name__ == "__main__":
     parser.add_argument("--split", action="store_true")
     parser.add_argument("--standalone", action="store_true")
     parser.add_argument("--base", default="http://127.0.0.1:8418")
+    parser.add_argument("--grc", default="http://127.0.0.1:8419")
+    parser.add_argument("--red", default="http://127.0.0.1:8420")
+    parser.add_argument("--blue", default="http://127.0.0.1:8421")
     args = parser.parse_args()
     if args.split:
-        split("http://127.0.0.1:8419", "http://127.0.0.1:8420", "http://127.0.0.1:8421")
+        split(args.grc, args.red, args.blue)
     elif args.standalone:
-        standalone("http://127.0.0.1:8419", "http://127.0.0.1:8420", "http://127.0.0.1:8421")
+        standalone(args.grc, args.red, args.blue)
     else:
         all_in_one(args.base)
     print("\nALL SMOKE CHECKS PASSED")

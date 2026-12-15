@@ -84,7 +84,8 @@ Identifiers are UUIDs. Timestamps are UTC with milliseconds and a trailing `Z`. 
 |---|---|---|
 | All in one | `py mobius.py` | One process: console, three engines, the lab |
 | Standalone | `MOBIUS_MODE=standalone py mobius.py serve --service blue` | One subsystem. Peer calls are answered from `mobius/fixtures/*.json` |
-| Integrated, split | `docker compose -f docker-compose.split.yml up` | Four containers on `172.28.0.0/24`: grc, red, blue, lab |
+| Integrated, microservices (default) | `docker compose up` | Four containers on `172.28.0.0/24`: grc, red, blue, lab. `docker compose run --rm purple` drives the closed loop across them |
+| Docker, all in one | `docker compose -f docker-compose.allinone.yml up` | The all-in-one process inside one container |
 
 The same signing secret (`MOBIUS_SECRET`) is given to every container, so a token issued by one is accepted by the others. That is the single sign-on simulation.
 

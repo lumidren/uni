@@ -45,7 +45,10 @@
 <p class="a">Integrated: live HTTP between the subsystems. Standalone: one subsystem alone, with its peers replaced by recorded JSON fixtures, so each course can be graded separately. A lone Red or Blue starts its own lab; a lone GRC replays recorded findings and incidents through its real API. Both modes are in the test suite and in CI.</p>
 
 <p class="q">Q9. Did you run it in Docker?</p>
-<p class="a">The Docker files are verified in GitHub Actions on every push: one container, four containers on the lab network, and three standalone containers. Each layout runs a smoke test that drives the real flow. Docker was not run on the development laptop, and we say so.</p>
+<p class="a">Yes. The default <span class="mono">docker-compose.yml</span> runs GRC, Red, Blue and the lab as four separate services on one isolated network, and <span class="mono">docker compose run --rm purple</span> drives the whole loop across them through the public APIs. GitHub Actions runs that on every push, plus the three standalone containers and an all-in-one container. Docker was not run on the development laptop, and we say so; the same four services were also run as four separate local processes and passed the same exercise.</p>
+
+<p class="q">Q9b. Where does EVE-NG fit, and is anything outside docker-compose?</p>
+<p class="a">Nothing is outside it. Every Red, Blue AI/SOAR and GRC service, and every application and LLM target, runs from <span class="mono">docker-compose.yml</span>. EVE-NG is allowed only as the network and endpoint lab for CNC 411. We did not need it: the FortiGate, Cisco, Windows and Active Directory devices are simulators in the lab service that speak each vendor's real log format and management API shape (FortiOS REST paths, Cisco CLI, iptables, PowerShell and AD cmdlets). Blue's SOAR drivers send those exact calls, so moving to real appliances in EVE-NG would change the target address, not the code.</p>
 
 <h2>Architecture</h2>
 {{FIG:architecture|The integrated architecture. Be ready to draw this from memory.}}
@@ -53,7 +56,7 @@
 <p class="a">Five layers. User experience: the web console. Business services: the Red, Blue and GRC engines. Identity, safety and governance: sign-on, roles, allowlist, proof gate, guardrails, signed approvals, audit. Intelligence: the model, explanations, retrieval, planners, calculators. Integration and storage: the API server, contract validation, normaliser, SARIF, database.</p>
 
 <p class="q">Q11. Why one codebase and not three separate projects?</p>
-<p class="a">One command starts everything, which makes it easy to demonstrate. But the engines never share data by importing each other; they call each other's REST endpoints even inside one process. So the single process and the four containers run the same code path, and passing locally is evidence for the split deployment.</p>
+<p class="a">One codebase builds one image, and a setting picks which service a container runs, so the four services cannot drift apart. The engines never share data by importing each other; they call each other's REST endpoints even inside one process. That is why the default Docker deployment is four separate services, while <span class="mono">py mobius.py</span> remains a quick way to start everything on a laptop.</p>
 
 <p class="q">Q12. Why no frameworks or libraries?</p>
 <p class="a">Three reasons. It runs on any machine with Python 3.12 and nothing to install. Every member can explain every line, because there is no black box. And there is no supply-chain risk from packages. The cost is more code to write and test, which is why there are tests for the validator, the token code, the model, the PDF reader and the optimiser.</p>

@@ -113,9 +113,10 @@ More detail: [architecture](docs/ARCHITECTURE.md), [decision records](docs/adr),
 | All tests | `py mobius.py test` |
 | A different "unseen" lab build | `py mobius.py serve --variant delta7` |
 | One subsystem alone, from fixtures | `MOBIUS_MODE=standalone py mobius.py serve --service blue` |
-| Docker, one container | `docker compose up --build` |
-| Docker, four containers | `docker compose -f docker-compose.split.yml up --build` |
-| Docker, each subsystem alone | `docker compose -f docker-compose.standalone.yml up --build` |
+| Docker: GRC, Red, Blue and the lab as separate services (default) | `docker compose up --build -d` |
+| Run the closed loop across those services | `docker compose run --rm purple` |
+| Docker, each subsystem alone with mock fixtures | `docker compose -f docker-compose.standalone.yml up --build` |
+| Docker, everything in one container | `docker compose -f docker-compose.allinone.yml up --build` |
 | Clear the demo database | `py mobius.py reset` |
 | Retake the documentation screenshots | `py tools/screenshots.py` (console running, one loop done) |
 

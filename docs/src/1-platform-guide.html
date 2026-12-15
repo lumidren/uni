@@ -180,10 +180,10 @@
 <tr><th>Mode</th><th>Command</th><th>When to use it</th></tr>
 <tr><td>All in one</td><td><code>py mobius.py</code></td><td>The normal demonstration. One process, one browser tab.</td></tr>
 <tr><td>Standalone</td><td><code>MOBIUS_MODE=standalone py mobius.py serve --service blue</code> (or <code>red</code>, or <code>grc</code>)</td><td>To grade one course alone. The other two parts are replaced by recorded JSON files in <code>mobius/fixtures</code>.</td></tr>
-<tr><td>Integrated in Docker</td><td><code>docker compose -f docker-compose.split.yml up --build</code></td><td>Four separate containers (grc, red, blue, lab) on one lab network. They talk only through the contracts.</td></tr>
+<tr><td>Integrated in Docker (default)</td><td><code>docker compose up --build</code>, then <code>docker compose run --rm purple</code></td><td>GRC, Red, Blue and the lab as four separate services on one lab network. They talk only through the contracts. The <code>purple</code> service runs the closed loop across them.</td></tr>
 </table>
 <p>On Windows PowerShell, set the mode like this: <code>$env:MOBIUS_MODE = "standalone"</code>, then run the command.</p>
-<p>The Docker files are checked automatically on GitHub. On every push, GitHub builds the image and runs the full loop in three layouts: one container, four containers, and three standalone containers. All three pass.</p>
+<p>The Docker files are checked automatically on GitHub. On every push, GitHub builds the image and runs the full loop in three layouts: the default four services, three standalone containers, and one all-in-one container. All three pass.</p>
 
 <h1>8. What the AI does and does not do</h1>
 <p>Mobius uses two kinds of AI, and it is important to describe them correctly.</p>

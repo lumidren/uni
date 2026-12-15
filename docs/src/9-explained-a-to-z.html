@@ -84,7 +84,7 @@
 <table>
 <tr><th>Mode</th><th>How</th><th>What runs</th></tr>
 <tr><td>All in one</td><td class="mono">py mobius.py</td><td>Console, the three engines and the lab in one process</td></tr>
-<tr><td>Integrated, split</td><td class="mono">docker compose -f docker-compose.split.yml up</td><td>Four containers (grc, red, blue, lab) on the 172.28.0.0/24 network, talking only through the contracts</td></tr>
+<tr><td>Integrated, microservices (default)</td><td class="mono">docker compose up</td><td>Four services (grc, red, blue, lab) on the 172.28.0.0/24 network, talking only through the contracts; <span class="mono">docker compose run --rm purple</span> runs the loop across them</td></tr>
 <tr><td>Standalone</td><td class="mono">MOBIUS_MODE=standalone ... --service blue</td><td>One subsystem alone; peers are answered from recorded fixtures (SRS A-04)</td></tr>
 </table>
 <h2>Safety boundaries</h2>
@@ -131,7 +131,7 @@
 <li>Blue pulls asset profiles from GRC over API-01, trains its model if none is stored, and starts the UDP syslog collector. Red starts its callback listener.</li>
 </ol>
 {{CODE:mobius/platform.py#build_app}}
-<p><b>Reading the code.</b> <span class="mono">s.serves("grc")</span> is true when the service is "all" or "grc". This one setting is how the same code becomes one container or four. The last lines handle Standalone Mode: a lone Red or Blue starts the lab itself, and a lone GRC replays recorded peer data.</p>
+<p><b>Reading the code.</b> <span class="mono">s.serves("grc")</span> is true when the service is "all" or "grc". This one setting is how the same image becomes four separate services in <span class="mono">docker-compose.yml</span> (or one process on a laptop). The last lines handle Standalone Mode: a lone Red or Blue starts the lab itself, and a lone GRC replays recorded peer data.</p>
 
 <h3>Settings</h3>
 <p>Every setting is an environment variable that starts with <span class="mono">MOBIUS_</span>, read once in <span class="mono">mobius/config.py</span>. The important ones:</p>
@@ -445,9 +445,9 @@ py mobius.py serve --service blue --port 8421</pre>
 <p><b>Expect:</b> <span class="mono">http://127.0.0.1:8421</span> shows only the Blue workspace. The Telemetry tab reports that asset profiles came from the fixture file. The simulator still raises and contains incidents. Close it and run <span class="mono">Remove-Item Env:MOBIUS_MODE</span> before starting the full platform again.</p>
 
 <h3>Test 9. Containers (only where Docker is available)</h3>
-<pre>docker compose -f docker-compose.split.yml up --build -d
-python tools/smoke.py --split
-docker compose -f docker-compose.split.yml down -v</pre>
+<pre>docker compose up --build -d
+docker compose run --rm purple
+docker compose down -v</pre>
 <p><b>Expect:</b> every line of the smoke test says PASS, including "API-03: every finding reached the GRC container" and "API-04: the incident with KPIs reached the GRC container". GitHub runs exactly this on every push.</p>
 
 <h3>Looking inside the database</h3>

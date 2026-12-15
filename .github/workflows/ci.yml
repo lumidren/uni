@@ -34,7 +34,7 @@ jobs:
         run: python tools/ci_annotate.py tests test.log
 
   docker:
-    name: Docker (all-in-one, split, standalone)
+    name: Docker (microservices, standalone, all-in-one)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,28 +43,28 @@ jobs:
           python-version: "3.12"
       - name: Build the image
         run: docker compose build
-      - name: All-in-one container, closed loop and chaos suite
+      - name: Default compose - GRC, Red, Blue and lab as separate services, closed loop over API-01 to API-04
         run: |
           docker compose up -d
-          python tools/smoke.py
-          docker compose logs --tail 40
+          docker compose run --rm purple
+          for port in 8419 8420 8421; do curl -fsS "http://127.0.0.1:$port/api/v1/health"; echo; done
           docker compose down -v
-      - name: Split containers, API-01 to API-03 to API-04 across the lab network
-        run: |
-          docker compose -f docker-compose.split.yml up -d
-          python tools/smoke.py --split
-          docker compose -f docker-compose.split.yml down -v
       - name: Standalone containers, each subsystem alone with mock fixtures (Gate 2)
         run: |
           docker compose -f docker-compose.standalone.yml up -d
           python tools/smoke.py --standalone
           docker compose -f docker-compose.standalone.yml down -v
+      - name: All-in-one container, Mission control loop and chaos suite
+        run: |
+          docker compose -f docker-compose.allinone.yml up -d
+          python tools/smoke.py
+          docker compose -f docker-compose.allinone.yml down -v
       - name: Container logs on failure
         if: failure()
         run: |
           docker compose logs --tail 120 || true
-          docker compose -f docker-compose.split.yml logs --tail 120 || true
           docker compose -f docker-compose.standalone.yml logs --tail 120 || true
+          docker compose -f docker-compose.allinone.yml logs --tail 120 || true
 
   secrets:
     name: Secret scan (gitleaks)

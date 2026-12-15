@@ -1,14 +1,87 @@
-# All-in-one: the whole platform and its lab in one container.
-#   docker compose up --build        then open http://127.0.0.1:8418
+# Mobius, the default deployment: one microservice per subsystem (SRS A-02, A-04).
+#
+#   grc   CNC 419  GRC service        console and API on http://127.0.0.1:8419
+#   red   CNC 418  Red Team service   console and API on http://127.0.0.1:8420
+#   blue  CNC 411  Blue Team AI/SOAR  console and API on http://127.0.0.1:8421
+#   lab   targets: payments portal, LLM chatbot, mobile banking API, and the
+#         FortiGate / Cisco / Windows / AD device simulators that Blue's SOAR drives
+#
+# The services share nothing but the REST contracts (API-01 to API-04) and one
+# isolated bridge network, which is the only subnet Red's hard-coded allowlist
+# permits besides loopback.
+#
+#   docker compose up --build -d                  start the four services
+#   docker compose run --rm purple                run the closed loop across them
+#   docker compose down -v                        stop and delete the data
+#
+# Other layouts:
+#   docker-compose.standalone.yml   each subsystem alone, peers answered by mock fixtures (A-04)
+#   docker-compose.allinone.yml     everything in one container, for the one-click
+#                                   Mission control demo and the evasion round
+x-common: &common
+  build: .
+  image: mobius:1.0
+  environment: &env
+    MOBIUS_SECRET: ${MOBIUS_SECRET:-change-me-for-anything-but-a-classroom-demo}
+    MOBIUS_GRC_URL: http://grc:8418
+    MOBIUS_RED_URL: http://red:8418
+    MOBIUS_BLUE_URL: http://blue:8418
+    MOBIUS_LAB_HOST: lab
+    MOBIUS_OOB_HOST: red
+  networks: [labnet]
+
 services:
-  mobius:
-    build: .
-    image: mobius:1.0
-    ports:
-      - "127.0.0.1:8418:8418"
-    environment:
-      MOBIUS_SECRET: ${MOBIUS_SECRET:-change-me-for-anything-but-a-classroom-demo}
-    volumes:
-      - mobius-data:/data
+  grc:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "grc"]
+    ports: ["127.0.0.1:8419:8418"]
+    volumes: [grc-data:/data]
+
+  red:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "red"]
+    ports: ["127.0.0.1:8420:8418"]
+    volumes: [red-data:/data]
+    depends_on:
+      grc: {condition: service_healthy}
+      lab: {condition: service_healthy}
+
+  blue:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "blue"]
+    ports: ["127.0.0.1:8421:8418"]
+    volumes: [blue-data:/data]
+    depends_on:
+      grc: {condition: service_healthy}
+
+  lab:
+    <<: *common
+    command: ["python", "mobius.py", "serve", "--service", "lab"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8434/state',timeout=2)"]
+      interval: 5s
+      retries: 20
+
+  # The joint purple exercise: drives GRC -> Red -> GRC -> Blue -> GRC through the
+  # public APIs only, and prints each hand-over. Runs on demand, not with `up`.
+  purple:
+    <<: *common
+    profiles: [exercise]
+    command: ["python", "tools/smoke.py", "--split", "--grc", "http://grc:8418", "--red", "http://red:8418", "--blue", "http://blue:8418"]
+    healthcheck: {disable: true}
+    depends_on:
+      grc: {condition: service_healthy}
+      red: {condition: service_healthy}
+      blue: {condition: service_healthy}
+      lab: {condition: service_healthy}
+
+networks:
+  labnet:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
 volumes:
-  mobius-data:
+  grc-data:
+  red-data:
+  blue-data:
